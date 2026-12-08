@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#073b2c">
+<title>Nursing Exit Hub | Designed by PAINKILLER</title>
+<style>
+:root{--bg:#081a14;--panel:#10271f;--panel2:#163329;--line:#29483c;--green:#54d6a7;--green2:#1b9b70;--text:#eef8f2;--muted:#a8beb3;--gold:#f4c95d;--red:#ff7777;--shadow:0 16px 45px #0005}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#164d3a 0,transparent 35%),var(--bg);color:var(--text);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1120px;margin:auto;padding:0 22px}
+header{position:sticky;top:0;z-index:10;background:#073b2cf2;backdrop-filter:blur(14px);border-bottom:1px solid #ffffff16}
+.top{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 0}.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#5ce0b1,#16865f);display:grid;place-items:center;color:#063323;font-weight:900;font-size:20px}.brand h1{font:700 21px Georgia,serif;margin:0}.brand small{display:block;color:#b6d8c9;font-size:11px;letter-spacing:1.5px;text-transform:uppercase}
+nav{display:flex;gap:7px;flex-wrap:wrap}nav button{border:0;background:transparent;color:#d7eee3;padding:10px 14px;border-radius:12px}nav button.active,nav button:hover{background:#ffffff20;color:white}
+main{padding:28px 0 60px}.hero{display:grid;grid-template-columns:1.35fr .65fr;gap:20px;align-items:stretch}.hero-copy,.profile-card,.panel,.year-card,.stat{background:linear-gradient(145deg,#142e24,#0e241c);border:1px solid var(--line);border-radius:23px;box-shadow:var(--shadow)}
+.hero-copy{padding:32px;position:relative;overflow:hidden}.eyebrow{color:var(--green);font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase}.hero h2{font:700 clamp(34px,5vw,52px)/1.08 Georgia,serif;margin:12px 0}.hero h2 span{color:var(--green)}.hero p{color:var(--muted);max-width:620px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.btn{border:1px solid #3f9273;background:#153f30;color:#eafff4;padding:11px 17px;border-radius:12px;font-weight:700}.btn.primary{background:var(--green);border-color:var(--green);color:#063323}.btn.ghost{background:transparent}
+.profile-card{padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.profile-card img{width:145px;height:145px;object-fit:cover;border-radius:50%;border:4px solid var(--green);box-shadow:0 0 0 8px #54d6a71c}.profile-card h3{margin:15px 0 0;font-size:20px}.profile-card p{margin:3px 0;color:var(--muted);font-size:13px}.credit{color:var(--green)!important;font-weight:800;letter-spacing:1.3px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:20px 0 30px}.stat{padding:17px 19px}.stat strong{display:block;color:var(--green);font:700 30px Georgia,serif}.stat span{color:var(--muted);font-size:13px}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:30px 0 14px}.section-head h2{font:700 29px Georgia,serif;margin:0}.section-head p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.years{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.year-card{padding:20px;cursor:pointer;transition:.2s}.year-card:hover{transform:translateY(-3px);border-color:var(--green)}.year-card strong{font:700 38px Georgia,serif;color:var(--green)}.year-card small{display:block;color:var(--muted);margin:4px 0 13px}.bar{height:7px;background:#29483c;border-radius:20px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green);width:0}
+.panel{padding:24px;margin-top:20px}.panel h2{font:700 27px Georgia,serif;margin:0 0 6px}.muted{color:var(--muted)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.toolbar input,.toolbar select{background:#091e16;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:170px}
+.question{background:#0b2118;border:1px solid var(--line);border-radius:17px;padding:20px;margin-top:15px}.qmeta{font-size:12px;color:var(--green);font-weight:800;text-transform:uppercase;letter-spacing:1px}.question h3{font-size:18px;margin:9px 0 15px}.option{display:block;width:100%;text-align:left;background:#142e24;border:1px solid #315344;color:var(--text);padding:12px 14px;border-radius:11px;margin:8px 0}.option:hover{border-color:var(--green)}.option.correct{border-color:var(--green);background:#164936}.option.wrong{border-color:var(--red);background:#482323}.explanation{margin-top:14px;padding:14px;border-left:3px solid var(--green);background:#122e23;border-radius:8px;color:#d7e9df}.hide{display:none!important}
+.progress-list{display:grid;gap:12px}.progress-row{display:grid;grid-template-columns:150px 1fr 50px;align-items:center;gap:12px}.progress-row .bar{height:10px}
+footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-size:13px;text-align:center}footer strong{color:var(--green);letter-spacing:1.5px}
+.empty{padding:25px;text-align:center;border:1px dashed #456757;border-radius:14px;color:var(--muted)}
+@media(max-width:760px){.top{align-items:flex-start;flex-direction:column}.hero{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.years{grid-template-columns:repeat(2,1fr)}.hero-copy{padding:25px}.progress-row{grid-template-columns:105px 1fr 40px;font-size:13px}}
+@media(max-width:390px){.shell{padding:0 14px}.years{gap:9px}.year-card{padding:14px}.year-card strong{font-size:31px}}
+</style>
+</head>
+<body>
+<header><div class="shell top">
+ <div class="brand"><div class="brand-mark">N</div><div><h1>Nursing Exit Hub</h1><small>Learn · Practice · Succeed</small></div></div>
+ <nav aria-label="Main navigation">
+  <button class="active" data-page="home">Home</button><button data-page="practice">Practice</button><button data-page="mock">Mock exam</button><button data-page="progress">Progress</button>
+ </nav>
+</div></header>
+<main class="shell">
+<section id="home" class="page">
+ <div class="hero">
+  <div class="hero-copy"><div class="eyebrow">Your nursing exam companion</div><h2>Prepare smarter.<br><span>Pass with confidence.</span></h2>
+   <p>Practice nursing questions, review explanations, and monitor your preparation in one place. Choose an exam year or start a practice session.</p>
+   <div class="actions"><button class="btn primary" onclick="showPage('practice')">Start practicing</button><button class="btn ghost" onclick="showPage('mock')">Take mock exam</button></div>
+  </div>
+  <aside class="profile-card"><img src="assets/painkiller-profile.jpg" alt="PAINKILLER profile image"><h3>PAINKILLER</h3><p class="credit">DESIGNED BY PAINKILLER</p><p>Nursing Exit Hub</p></aside>
+ </div>
+ <div class="stats">
+  <div class="stat"><strong id="totalStat">0</strong><span>Questions available</span></div>
+  <div class="stat"><strong id="answeredStat">0</strong><span>Questions answered</span></div>
+  <div class="stat"><strong id="accuracyStat">0%</strong><span>Accuracy</span></div>
+  <div class="stat"><strong>2015–2026</strong><span>Exam-year library</span></div>
+ </div>
+ <div class="section-head"><div><h2>Choose an exam year</h2><p>Select a year to practice its question bank.</p></div></div>
+ <div class="years" id="yearGrid"></div>
+ <div class="panel"><h2>Build your question bank</h2><p class="muted">This starter website includes demonstration questions only. Add your verified past-paper questions using the JSON import option in Practice. Do not label demonstration questions as official past-exam questions.</p><button class="btn" onclick="showPage('practice')">Open question bank</button></div>
+</section>
+<section id="practice" class="page hide">
+ <div class="panel"><div class="eyebrow">Question practice</div><h2>Practice questions</h2><p class="muted">Choose a year or subject, answer, then review the explanation.</p>
+  <div class="toolbar"><select id="yearFilter"><option value="all">All years</option></select><select id="subjectFilter"><option value="all">All subjects</option><option>Fundamentals</option><option>Medical-Surgical</option><option>Maternal Health</option><option>Pediatrics</option><option>Public Health</option></select><input id="searchBox" placeholder="Search questions…"></div>
+  <div id="questionList"></div>
+  <div class="toolbar"><button class="btn" onclick="document.getElementById('jsonFile').click()">Import question bank (JSON)</button><input class="hide" type="file" id="jsonFile" accept=".json,application/json"></div>
+  <p class="muted" style="font-size:12px">JSON format: an array of objects with year, subject, question, options (array), answer (option index starting at 0), and explanation.</p>
+ </div>
+</section>
+<section id="mock" class="page hide">
+ <div class="panel"><div class="eyebrow">Timed assessment</div><h2>Mock examination</h2><p class="muted">Start a timed 10-question mock exam from the available question bank.</p>
+  <div class="stats"><div class="stat"><strong id="timer">10:00</strong><span>Time allowed</span></div><div class="stat"><strong id="mockCount">0/10</strong><span>Answered</span></div><div class="stat"><strong id="mockScore">—</strong><span>Score</span></div><div class="stat"><strong>10</strong><span>Questions</span></div></div>
+  <button class="btn primary" id="startMock">Start / restart mock exam</button><div id="mockArea"></div>
+ </div>
+</section>
+<section id="progress" class="page hide">
+ <div class="panel"><div class="eyebrow">Your learning record</div><h2>Progress</h2><p class="muted">Your activity is saved in this browser on this device.</p><div class="stats"><div class="stat"><strong id="pAnswered">0</strong><span>Answered</span></div><div class="stat"><strong id="pCorrect">0</strong><span>Correct</span></div><div class="stat"><strong id="pAccuracy">0%</strong><span>Accuracy</span></div><div class="stat"><strong id="pRemaining">0</strong><span>Not yet answered</span></div></div><div id="subjectProgress" class="progress-list"></div><button class="btn" style="margin-top:20px" id="resetProgress">Reset my progress</button></div>
+</section>
+</main>
+<footer><div class="shell">© 2026 Nursing Exit Hub · <strong>DESIGNED BY PAINKILLER</strong></div></footer>
+<script>
+const demoQuestions=[
+ {id:"demo1",year:2026,subject:"Fundamentals",question:"A nurse is preparing to administer medication. Which action best supports safe medication practice?",options:["Administer the medication before checking the order","Verify the patient using two identifiers","Rely on the bed number","Document the medication before administration"],answer:1,explanation:"Use at least two approved patient identifiers and compare them with the medication order and medication label. Bed number and room number are not patient identifiers."},
+ {id:"demo2",year:2026,subject:"Maternal Health",question:"Which finding in a pregnant woman with pre-eclampsia requires urgent evaluation?",options:["Mild ankle edema at the end of the day","Persistent severe headache and visual disturbance","Occasional nausea in early pregnancy","Increased appetite"],answer:1,explanation:"Persistent severe headache and visual disturbance may indicate severe features and risk of eclampsia or other complications. Urgent assessment and management are required."},
+ {id:"demo3",year:2026,subject:"Pediatrics",question:"A child with diarrhea has lethargy and is unable to drink. What is the priority nursing action?",options:["Give fruit juice","Assess urgently and initiate the appropriate severe dehydration protocol","Wait for the next feeding","Provide only home-care advice"],answer:1,explanation:"Lethargy and inability to drink are general danger features. The child needs urgent assessment and treatment according to the applicable national/IMNCI protocol."},
+ {id:"demo4",year:2026,subject:"Medical-Surgical",question:"A patient with diabetes is sweating, trembling, and confused. What should the nurse do first?",options:["Suspect hypoglycemia and check blood glucose promptly","Give the scheduled insulin dose","Encourage exercise","Restrict all oral intake without assessment"],answer:0,explanation:"The manifestations are consistent with possible hypoglycemia. Check blood glucose promptly and treat based on the patient's consciousness, ability to swallow, and local protocol."}
+];
+let questions=[...demoQuestions], progress=JSON.parse(localStorage.getItem("neh-progress")||"{}"), mockTimer=null, mockSeconds=600, mockSet=[], mockAnswers={};
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem("neh-progress",JSON.stringify(progress));renderStats()}
+function answeredIds(){return Object.keys(progress)}
+function renderStats(){let ids=answeredIds(),correct=ids.filter(id=>progress[id].correct).length; $("totalStat").textContent=questions.length;$("answeredStat").textContent=ids.length;$("accuracyStat").textContent=(ids.length?Math.round(correct/ids.length*100):0)+"%";$("pAnswered").textContent=ids.length;$("pCorrect").textContent=correct;$("pAccuracy").textContent=(ids.length?Math.round(correct/ids.length*100):0)+"%";$("pRemaining").textContent=Math.max(0,questions.length-ids.length);renderSubjectProgress()}
+function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hide",p.id!==name));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));if(name==="practice")renderQuestions();if(name==="progress")renderStats();window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+function renderYears(){let years=Array.from({length:12},(_,i)=>2015+i);$("yearGrid").innerHTML=years.map(y=>{let count=questions.filter(q=>Number(q.year)===y).length;return `<div class="year-card" onclick="filterYear(${y})"><strong>${y}</strong><small>${count} questions currently loaded</small><div class="bar"><i style="width:${count?100:0}%"></i></div></div>`}).join("");$("yearFilter").innerHTML='<option value="all">All years</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join("")}
+function filterYear(y){showPage("practice");$("yearFilter").value=y;renderQuestions()}
+function renderQuestions(){let year=$("yearFilter").value,subject=$("subjectFilter").value,term=$("searchBox").value.toLowerCase();let list=questions.filter(q=>(year==="all"||String(q.year)===year)&&(subject==="all"||q.subject===subject)&&(q.question.toLowerCase().includes(term)||q.subject.toLowerCase().includes(term)));$("questionList").innerHTML=list.length?list.map(q=>`<article class="question"><div class="qmeta">${q.year} · ${esc(q.subject)} ${q.demo?"· DEMONSTRATION":""}</div><h3>${esc(q.question)}</h3><div>${q.options.map((o,i)=>`<button class="option" onclick="answerQuestion('${q.id}',${i},this)">${String.fromCharCode(65+i)}. ${esc(o)}</button>`).join("")}</div><div id="ex-${q.id}" class="explanation hide"></div></article>`).join(""):'<div class="empty">No questions found. Import your question bank or choose another filter.</div>'}
+function answerQuestion(id,index,btn){let q=questions.find(x=>x.id===id);if(!q)return;let correct=index===Number(q.answer);progress[id]={correct,selected:index};save();let card=btn.closest(".question");card.querySelectorAll(".option").forEach((b,i)=>{b.disabled=true;if(i===Number(q.answer))b.classList.add("correct");else if(i===index)b.classList.add("wrong")});let ex=$("ex-"+id);ex.classList.remove("hide");ex.innerHTML=`<b>${correct?"Correct answer":"Review this answer"}</b><br>${esc(q.explanation||"No explanation has been added yet.")}`}
+["yearFilter","subjectFilter","searchBox"].forEach(id=>$(id).addEventListener("input",renderQuestions));
+$("jsonFile").addEventListener("change",async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error("JSON must contain an array.");let clean=data.map((q,i)=>({...q,id:q.id||"import-"+Date.now()+"-"+i,demo:false}));if(clean.some(q=>!q.question||!Array.isArray(q.options)||typeof q.answer!=="number"))throw Error("Each question needs question, options array, and numeric answer index.");questions=[...questions.filter(q=>!q.demo),...clean];renderYears();renderQuestions();renderStats();alert("Questions imported successfully.");}catch(err){alert("Could not import: "+err.message)}e.target.value=""});
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderSubjectProgress(){let subjects=["Fundamentals","Medical-Surgical","Maternal Health","Pediatrics","Public Health"];$("subjectProgress").innerHTML=subjects.map(s=>{let qs=questions.filter(q=>q.subject===s),done=qs.filter(q=>progress[q.id]).length,pct=qs.length?Math.round(done/qs.length*100):0;return `<div class="progress-row"><span>${s}</span><div class="bar"><i style="width:${pct}%"></i></div><b>${pct}%</b></div>`}).join("")}
+function startMock(){clearInterval(mockTimer);mockSet=[...questions].sort(()=>Math.random()-.5).slice(0,10);mockAnswers={};mockSeconds=600;$("mockScore").textContent="—";$("mockCount").textContent="0/"+mockSet.length;drawTimer();$("mockArea").innerHTML=mockSet.length?mockSet.map((q,i)=>`<article class="question"><div class="qmeta">Question ${i+1} of ${mockSet.length} · ${esc(q.subject)}</div><h3>${esc(q.question)}</h3>${q.options.map((o,j)=>`<button class="option" onclick="mockAnswer('${q.id}',${j})">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join("")}</article>`).join(""):'<div class="empty">Import questions before starting a mock exam.</div>';if(mockSet.length)mockTimer=setInterval(()=>{mockSeconds--;drawTimer();if(mockSeconds<=0)finishMock()},1000)}
+function drawTimer(){$("timer").textContent=Math.floor(mockSeconds/60)+":"+String(mockSeconds%60).padStart(2,"0")}
+function mockAnswer(id,i){if(mockAnswers[id]!==undefined)return;mockAnswers[id]=i;$("mockCount").textContent=Object.keys(mockAnswers).length+"/"+mockSet.length;let q=mockSet.find(x=>x.id===id);let card=[...$("mockArea").querySelectorAll(".question")].find(el=>el.querySelector("h3").textContent===q.question);if(card)card.querySelectorAll(".option").forEach(b=>b.disabled=true);if(Object.keys(mockAnswers).length===mockSet.length)finishMock()}
+function finishMock(){clearInterval(mockTimer);let score=mockSet.filter(q=>mockAnswers[q.id]===Number(q.answer)).length;$("mockScore").textContent=score+"/"+mockSet.length;mockSet.forEach(q=>{if(mockAnswers[q.id]!==undefined)progress[q.id]={correct:mockAnswers[q.id]===Number(q.answer),selected:mockAnswers[q.id]}});save()}
+$("startMock").addEventListener("click",startMock);$("resetProgress").addEventListener("click",()=>{if(confirm("Reset all progress saved on this device?")){progress={};save();renderStats()}});
+renderYears();renderStats();
+</script>
+</body></html>
