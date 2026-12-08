@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#073b2c">
-<title>Nursing Exit Hub | Designed by PAINKILLER</title>
+<title>Nursing Exit Exam Preparations | Cheru Tegegn</title>
+<meta name="description" content="Nursing Exit Exam Preparations: practice questions, explanations and mock exams."/>
+<meta property="og:title" content="Nursing Exit Exam Preparations | Cheru Tegegn"/>
+<meta property="og:site_name" content="Nursing Exit Exam Preparations"/>
+<meta property="og:description" content="Practice nursing exit exam questions by year, review explanations and take mock exams."/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#081a14;--panel:#10271f;--panel2:#163329;--line:#29483c;--green:#54d6a7;--green2:#1b9b70;--text:#eef8f2;--muted:#a8beb3;--gold:#f4c95d;--red:#ff7777;--shadow:0 16px 45px #0005}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#164d3a 0,transparent 35%),var(--bg);color:var(--text);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -30,9 +35,9 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
 </head>
 <body>
 <header><div class="shell top">
- <div class="brand"><div class="brand-mark">N</div><div><h1>Nursing Exit Hub</h1><small>Learn · Practice · Succeed</small></div></div>
+ <div class="brand"><div class="brand-mark">N</div><div><h1>Nursing Exit Exam Preparations</h1><small>Learn · Practice · Succeed</small></div></div>
  <nav aria-label="Main navigation">
-  <button class="active" data-page="home">Home</button><button data-page="practice">Practice</button><button data-page="mock">Mock exam</button><button data-page="progress">Progress</button>
+  <button class="active" data-page="home">Home</button><button data-page="practice">Practice</button><button data-page="mock">Mock exam</button><button data-page="progress">Progress</button><button data-page="admin" id="adminNav">Admin login</button>
  </nav>
 </div></header>
 <main class="shell">
@@ -42,7 +47,7 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
    <p>Practice nursing questions, review explanations, and monitor your preparation in one place. Choose an exam year or start a practice session.</p>
    <div class="actions"><button class="btn primary" onclick="showPage('practice')">Start practicing</button><button class="btn ghost" onclick="showPage('mock')">Take mock exam</button></div>
   </div>
-  <aside class="profile-card"><img src="assets/painkiller-profile.jpg" alt="PAINKILLER profile image"><h3>PAINKILLER</h3><p class="credit">DESIGNED BY PAINKILLER</p><p>Nursing Exit Hub</p></aside>
+  <aside class="profile-card"><img src="assets/painkiller-profile.jpg" alt="PAINKILLER profile image"><h3>Cheru Tegegn</h3><p class="credit">PREPARED AND DESIGNED BY CHERU TEGEGN</p><p>Nursing Exit Exam Preparations</p></aside>
  </div>
  <div class="stats">
   <div class="stat"><strong id="totalStat">0</strong><span>Questions available</span></div>
@@ -52,14 +57,13 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
  </div>
  <div class="section-head"><div><h2>Choose an exam year</h2><p>Select a year to practice its question bank.</p></div></div>
  <div class="years" id="yearGrid"></div>
- <div class="panel"><h2>Build your question bank</h2><p class="muted">This starter website includes demonstration questions only. Add your verified past-paper questions using the JSON import option in Practice. Do not label demonstration questions as official past-exam questions.</p><button class="btn" onclick="showPage('practice')">Open question bank</button></div>
+ <div class="panel"><h2>Question bank</h2><p class="muted">Questions published by the administrator are shared with all students. Students cannot upload or change questions.</p><button class="btn" onclick="showPage('practice')">Open question bank</button></div>
 </section>
 <section id="practice" class="page hide">
  <div class="panel"><div class="eyebrow">Question practice</div><h2>Practice questions</h2><p class="muted">Choose a year or subject, answer, then review the explanation.</p>
   <div class="toolbar"><select id="yearFilter"><option value="all">All years</option></select><select id="subjectFilter"><option value="all">All subjects</option><option>Fundamentals</option><option>Medical-Surgical</option><option>Maternal Health</option><option>Pediatrics</option><option>Public Health</option></select><input id="searchBox" placeholder="Search questions…"></div>
   <div id="questionList"></div>
-  <div class="toolbar"><button class="btn" onclick="document.getElementById('jsonFile').click()">Import question bank (JSON)</button><input class="hide" type="file" id="jsonFile" accept=".json,application/json"></div>
-  <p class="muted" style="font-size:12px">JSON format: an array of objects with year, subject, question, options (array), answer (option index starting at 0), and explanation.</p>
+  <p class="muted" style="font-size:12px">Questions are read from the shared online question bank. Only the administrator can add or change them.</p>
  </div>
 </section>
 <section id="mock" class="page hide">
@@ -68,11 +72,21 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
   <button class="btn primary" id="startMock">Start / restart mock exam</button><div id="mockArea"></div>
  </div>
 </section>
+<section id="admin" class="page hide">
+ <div class="panel"><div class="eyebrow">Restricted access</div><h2>Administrator dashboard</h2><p class="muted">Only the authorized administrator account can manage the shared question bank.</p>
+  <div id="adminLoggedOut"><label>Email <input id="adminEmail" type="email" autocomplete="username" placeholder="Administrator email"></label><label>Password <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Password"></label><div class="toolbar"><button class="btn primary" id="adminSignIn">Sign in</button></div><p class="muted" id="adminMessage" role="status"></p></div>
+  <div id="adminLoggedIn" class="hide"><p id="adminWelcome" class="muted"></p><div class="toolbar"><button class="btn" id="adminSignOut">Sign out</button></div>
+   <h3>Add a question</h3><div class="toolbar"><select id="qYear"></select><select id="qSubject"><option>Fundamentals</option><option>Medical-Surgical</option><option>Maternal Health</option><option>Pediatrics</option><option>Public Health</option><option>Psychiatry</option></select></div>
+   <input id="qText" placeholder="Question text" style="width:100%;margin:6px 0;padding:12px"><div class="toolbar" style="display:grid;grid-template-columns:1fr 1fr"><input id="opt0" placeholder="Option A"><input id="opt1" placeholder="Option B"><input id="opt2" placeholder="Option C"><input id="opt3" placeholder="Option D"></div>
+   <div class="toolbar"><select id="qAnswer"><option value="0">Correct answer: A</option><option value="1">Correct answer: B</option><option value="2">Correct answer: C</option><option value="3">Correct answer: D</option></select></div><textarea id="qExplanation" placeholder="Detailed explanation" style="width:100%;min-height:100px;padding:12px;background:#091e16;color:white;border:1px solid #29483c;border-radius:10px"></textarea><div class="toolbar"><button class="btn primary" id="saveQuestion">Publish question</button><button class="btn" onclick="document.getElementById('adminJson').click()">Bulk import JSON</button><input class="hide" type="file" id="adminJson" accept=".json,application/json"></div><p class="muted" id="uploadMessage"></p><h3>Published questions</h3><div id="adminQuestionList"></div>
+  </div>
+ </div>
+</section>
 <section id="progress" class="page hide">
  <div class="panel"><div class="eyebrow">Your learning record</div><h2>Progress</h2><p class="muted">Your activity is saved in this browser on this device.</p><div class="stats"><div class="stat"><strong id="pAnswered">0</strong><span>Answered</span></div><div class="stat"><strong id="pCorrect">0</strong><span>Correct</span></div><div class="stat"><strong id="pAccuracy">0%</strong><span>Accuracy</span></div><div class="stat"><strong id="pRemaining">0</strong><span>Not yet answered</span></div></div><div id="subjectProgress" class="progress-list"></div><button class="btn" style="margin-top:20px" id="resetProgress">Reset my progress</button></div>
 </section>
 </main>
-<footer><div class="shell">© 2026 Nursing Exit Hub · <strong>DESIGNED BY PAINKILLER</strong></div></footer>
+<footer><div class="shell">© 2026 Nursing Exit Exam Preparations · <strong>DESIGNED BY CHERU TEGEGN</strong></div></footer>
 <script>
 const demoQuestions=[
  {id:"demo1",year:2026,subject:"Fundamentals",question:"A nurse is preparing to administer medication. Which action best supports safe medication practice?",options:["Administer the medication before checking the order","Verify the patient using two identifiers","Rely on the bed number","Document the medication before administration"],answer:1,explanation:"Use at least two approved patient identifiers and compare them with the medication order and medication label. Bed number and room number are not patient identifiers."},
@@ -80,6 +94,19 @@ const demoQuestions=[
  {id:"demo3",year:2026,subject:"Pediatrics",question:"A child with diarrhea has lethargy and is unable to drink. What is the priority nursing action?",options:["Give fruit juice","Assess urgently and initiate the appropriate severe dehydration protocol","Wait for the next feeding","Provide only home-care advice"],answer:1,explanation:"Lethargy and inability to drink are general danger features. The child needs urgent assessment and treatment according to the applicable national/IMNCI protocol."},
  {id:"demo4",year:2026,subject:"Medical-Surgical",question:"A patient with diabetes is sweating, trembling, and confused. What should the nurse do first?",options:["Suspect hypoglycemia and check blood glucose promptly","Give the scheduled insulin dose","Encourage exercise","Restrict all oral intake without assessment"],answer:0,explanation:"The manifestations are consistent with possible hypoglycemia. Check blood glucose promptly and treat based on the patient's consciousness, ability to swallow, and local protocol."}
 ];
+// Configure these two public Supabase project values after creating your project. Never put a service-role key here.
+const SUPABASE_URL = "https://cbegtyjeecnuvygjdeba.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_dFr_fp2FiWX-Ht_ArDjKRA_7MdGeoCu";
+const sbReady = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("YOUR_") && !SUPABASE_ANON_KEY.includes("YOUR_");
+const sb = sbReady ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+let currentAdmin = null;
+async function loadSharedQuestions(){ if(!sb)return; const {data,error}=await sb.from("nursing_questions").select("id,year,subject,topic,question,options,answer,explanation,published").eq("published",true).order("year").order("created_at"); if(error){console.error(error);$("questionList").innerHTML="Could not load the online question bank: "+esc(error.message);return;} questions=[...demoQuestions.map(q=>({...q,demo:true})),...(data||[])]; renderYears();renderQuestions();renderStats(); }
+async function checkAdmin(){ if(!sb)return; const {data:{session}}=await sb.auth.getSession(); currentAdmin=session?.user||null; if(currentAdmin){const {data,error}=await sb.from("admin_users").select("user_id").eq("user_id",currentAdmin.id).maybeSingle(); if(error||!data)currentAdmin=null;} updateAdminUI(); }
+function updateAdminUI(){ const ok=!!currentAdmin; $("adminLoggedOut").classList.toggle("hide",ok);$("adminLoggedIn").classList.toggle("hide",!ok);$("adminNav").textContent=ok?"Admin":"Admin login"; if(ok){$("adminWelcome").textContent="Signed in as "+currentAdmin.email;loadAdminQuestions();} }
+async function loadAdminQuestions(){if(!currentAdmin)return;const {data,error}=await sb.from("nursing_questions").select("id,year,subject,topic,question").order("year").order("created_at",{ascending:false});$("adminQuestionList").innerHTML=error?"Could not load questions.":(data||[]).map(q=>`<div class="question"><b>${q.year} · ${esc(q.subject)}</b><p>${esc(q.question)}</p><button class="btn" onclick="editQuestion('${q.id}')">Edit</button> <button class="btn" onclick="deleteQuestion('${q.id}')">Delete</button></div>`).join("")||"No uploaded questions yet.";}
+async function editQuestion(id){if(!currentAdmin)return;const {data:q,error:readError}=await sb.from("nursing_questions").select("*").eq("id",id).single();if(readError){alert(readError.message);return;}const question=prompt("Edit question text:",q.question);if(question===null)return;const explanation=prompt("Edit explanation:",q.explanation||"");if(explanation===null)return;const {error}=await sb.from("nursing_questions").update({question,explanation}).eq("id",id);if(error)alert("Update failed: "+error.message);else{await loadSharedQuestions();await loadAdminQuestions();}}
+async function deleteQuestion(id){if(!currentAdmin||!confirm("Delete this question permanently?"))return;const {error}=await sb.from("nursing_questions").delete().eq("id",id);$("uploadMessage").textContent=error?error.message:"Question deleted.";await loadSharedQuestions();await loadAdminQuestions();}
+async function publishQuestion(q){const {error}=await sb.from("nursing_questions").insert(q);if(error)throw error;await loadSharedQuestions();await loadAdminQuestions();}
 let questions=[...demoQuestions], progress=JSON.parse(localStorage.getItem("neh-progress")||"{}"), mockTimer=null, mockSeconds=600, mockSet=[], mockAnswers={};
 const $=id=>document.getElementById(id);
 function save(){localStorage.setItem("neh-progress",JSON.stringify(progress));renderStats()}
@@ -92,7 +119,12 @@ function filterYear(y){showPage("practice");$("yearFilter").value=y;renderQuesti
 function renderQuestions(){let year=$("yearFilter").value,subject=$("subjectFilter").value,term=$("searchBox").value.toLowerCase();let list=questions.filter(q=>(year==="all"||String(q.year)===year)&&(subject==="all"||q.subject===subject)&&(q.question.toLowerCase().includes(term)||q.subject.toLowerCase().includes(term)));$("questionList").innerHTML=list.length?list.map(q=>`<article class="question"><div class="qmeta">${q.year} · ${esc(q.subject)} ${q.demo?"· DEMONSTRATION":""}</div><h3>${esc(q.question)}</h3><div>${q.options.map((o,i)=>`<button class="option" onclick="answerQuestion('${q.id}',${i},this)">${String.fromCharCode(65+i)}. ${esc(o)}</button>`).join("")}</div><div id="ex-${q.id}" class="explanation hide"></div></article>`).join(""):'<div class="empty">No questions found. Import your question bank or choose another filter.</div>'}
 function answerQuestion(id,index,btn){let q=questions.find(x=>x.id===id);if(!q)return;let correct=index===Number(q.answer);progress[id]={correct,selected:index};save();let card=btn.closest(".question");card.querySelectorAll(".option").forEach((b,i)=>{b.disabled=true;if(i===Number(q.answer))b.classList.add("correct");else if(i===index)b.classList.add("wrong")});let ex=$("ex-"+id);ex.classList.remove("hide");ex.innerHTML=`<b>${correct?"Correct answer":"Review this answer"}</b><br>${esc(q.explanation||"No explanation has been added yet.")}`}
 ["yearFilter","subjectFilter","searchBox"].forEach(id=>$(id).addEventListener("input",renderQuestions));
-$("jsonFile").addEventListener("change",async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error("JSON must contain an array.");let clean=data.map((q,i)=>({...q,id:q.id||"import-"+Date.now()+"-"+i,demo:false}));if(clean.some(q=>!q.question||!Array.isArray(q.options)||typeof q.answer!=="number"))throw Error("Each question needs question, options array, and numeric answer index.");questions=[...questions.filter(q=>!q.demo),...clean];renderYears();renderQuestions();renderStats();alert("Questions imported successfully.");}catch(err){alert("Could not import: "+err.message)}e.target.value=""});
+$("qYear").innerHTML=Array.from({length:12},(_,i)=>`<option value="${2015+i}">${2015+i}</option>`).join("");
+$("adminSignIn").addEventListener("click",async()=>{if(!sb){$("adminMessage").textContent="Connect Supabase first. Follow SUPABASE_SETUP.md.";return;}const {error}=await sb.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});$("adminMessage").textContent=error?error.message:"Signed in.";await checkAdmin();});
+$("adminSignOut").addEventListener("click",async()=>{await sb.auth.signOut();currentAdmin=null;updateAdminUI();});
+$("saveQuestion").addEventListener("click",async()=>{if(!currentAdmin)return;const options=[0,1,2,3].map(i=>$(`opt${i}`).value.trim());if(!$("qText").value.trim()||options.some(x=>!x)){ $("uploadMessage").textContent="Enter the question and all four options.";return;}try{await publishQuestion({year:Number($("qYear").value),subject:$("qSubject").value,topic:"",question:$("qText").value.trim(),options,answer:Number($("qAnswer").value),explanation:$("qExplanation").value.trim(),published:true});$("uploadMessage").textContent="Question published to all students.";["qText","opt0","opt1","opt2","opt3","qExplanation"].forEach(id=>$(id).value="");}catch(e){$("uploadMessage").textContent="Upload failed: "+e.message;}});
+$("adminJson").addEventListener("change",async e=>{const f=e.target.files[0];if(!f||!currentAdmin)return;try{const arr=JSON.parse(await f.text());if(!Array.isArray(arr))throw Error("JSON must be an array.");for(const q of arr){if(!q.question||!Array.isArray(q.options)||q.options.length!==4||!Number.isInteger(Number(q.answer))||Number(q.answer)<0||Number(q.answer)>3||!Number(q.year)||!q.subject)throw Error("Each item needs year, subject, question, four options, and answer index 0–3.");await publishQuestion({year:Number(q.year),subject:String(q.subject),topic:String(q.topic||""),question:String(q.question),options:q.options.map(String),answer:Number(q.answer),explanation:String(q.explanation||""),published:true});}$("uploadMessage").textContent=`Imported ${arr.length} questions.`;}catch(err){$("uploadMessage").textContent="Import failed: "+err.message;}e.target.value="";});
+
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderSubjectProgress(){let subjects=["Fundamentals","Medical-Surgical","Maternal Health","Pediatrics","Public Health"];$("subjectProgress").innerHTML=subjects.map(s=>{let qs=questions.filter(q=>q.subject===s),done=qs.filter(q=>progress[q.id]).length,pct=qs.length?Math.round(done/qs.length*100):0;return `<div class="progress-row"><span>${s}</span><div class="bar"><i style="width:${pct}%"></i></div><b>${pct}%</b></div>`}).join("")}
 function startMock(){clearInterval(mockTimer);mockSet=[...questions].sort(()=>Math.random()-.5).slice(0,10);mockAnswers={};mockSeconds=600;$("mockScore").textContent="—";$("mockCount").textContent="0/"+mockSet.length;drawTimer();$("mockArea").innerHTML=mockSet.length?mockSet.map((q,i)=>`<article class="question"><div class="qmeta">Question ${i+1} of ${mockSet.length} · ${esc(q.subject)}</div><h3>${esc(q.question)}</h3>${q.options.map((o,j)=>`<button class="option" onclick="mockAnswer('${q.id}',${j})">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join("")}</article>`).join(""):'<div class="empty">Import questions before starting a mock exam.</div>';if(mockSet.length)mockTimer=setInterval(()=>{mockSeconds--;drawTimer();if(mockSeconds<=0)finishMock()},1000)}
@@ -101,5 +133,6 @@ function mockAnswer(id,i){if(mockAnswers[id]!==undefined)return;mockAnswers[id]=
 function finishMock(){clearInterval(mockTimer);let score=mockSet.filter(q=>mockAnswers[q.id]===Number(q.answer)).length;$("mockScore").textContent=score+"/"+mockSet.length;mockSet.forEach(q=>{if(mockAnswers[q.id]!==undefined)progress[q.id]={correct:mockAnswers[q.id]===Number(q.answer),selected:mockAnswers[q.id]}});save()}
 $("startMock").addEventListener("click",startMock);$("resetProgress").addEventListener("click",()=>{if(confirm("Reset all progress saved on this device?")){progress={};save();renderStats()}});
 renderYears();renderStats();
+if(!sb){$("adminMessage").textContent="Administrator system is not connected yet. Complete the Supabase setup instructions.";} else {checkAdmin();loadSharedQuestions();}
 </script>
 </body></html>
