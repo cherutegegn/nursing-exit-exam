@@ -163,3 +163,26 @@ $$;
 
 revoke all on function public.admin_review_payment(uuid, boolean, text) from public;
 grant execute on function public.admin_review_payment(uuid, boolean, text) to authenticated;
+
+
+-- Private storage for student CBE Birr payment proof screenshots.
+alter table public.premium_payment_requests
+  add column if not exists screenshot_path text;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('payment-proofs', 'payment-proofs', false, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = false, file_size_limit = 5242880,
+  allowed_mime_types = array['image/jpeg','image/png','image/webp'];
+
+drop policy if exists "Students upload own payment proof" on storage.objects;
+create policy "Students upload own payment proof"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'payment-proofs'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+drop policy if exists "Admins view payment proof" on storage.objects;
+create policy "Admins view payment proof"
+on storage.objects for select to authenticated
+using (bucket_id = 'payment-proofs' and public.is_admin());
