@@ -214,6 +214,12 @@ create policy "Students read only entitled nursing questions"
 
 grant select on public.nursing_questions to anon, authenticated;
 
+-- Preserve admin question-bank management after replacing broad read policies.
+create policy "Admins manage nursing questions"
+  on public.nursing_questions for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+grant insert, update, delete on public.nursing_questions to authenticated;
+
 -- Uploaded exams are premium by default. Admins can mark selected exams free.
 alter table public.nursing_mock_exams
   add column if not exists is_premium boolean not null default true;
@@ -243,3 +249,9 @@ create policy "Students read only entitled published mock exams"
   );
 
 grant select on public.nursing_mock_exams to anon, authenticated;
+
+-- Preserve admin upload, publish, and delete access to mock exams.
+create policy "Admins manage nursing mock exams"
+  on public.nursing_mock_exams for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+grant insert, update, delete on public.nursing_mock_exams to authenticated;
