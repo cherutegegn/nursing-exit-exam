@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
 
   try {
     const apiKey = Deno.env.get("OPENAI_API_KEY");
-    if (!apiKey) return json({ error: "OPENAI_API_KEY is missing from Supabase Edge Function secrets." }, 500);
+    if (!apiKey) return json({ error: "OPENAI_API_KEY is missing from Supabase Edge Function secrets." });
 
     const body = await req.json();
     const question = typeof body?.question === "string" ? body.question.trim() : "";
@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
     const result = await response.json();
     if (!response.ok) {
       const message = result?.error?.message || `OpenAI request failed (HTTP ${response.status}).`;
-      return json({ error: message }, 502);
+      return json({ error: message, upstreamStatus: response.status });
     }
 
     const raw = result?.choices?.[0]?.message?.content;
@@ -59,11 +59,11 @@ Deno.serve(async (req) => {
         : "";
 
     if (!answer) {
-      return json({ error: "The AI service returned no text. Please try again." }, 502);
+      return json({ error: "The AI service returned no text. Please try again." });
     }
     return json({ answer });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected server error.";
-    return json({ error: message }, 500);
+    return json({ error: message });
   }
 });
