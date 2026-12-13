@@ -260,7 +260,120 @@ async function loadAdminMockExams() {
     </div>`
   ).join("") || "No practice exams uploaded yet.";
 }
+let studentMockExams = [];
+let studentExamState = null;
+let studentExamTimer = null;
 
+async function loadStudentMockExams() {
+  const list = $("studentMockList");
+
+  const { data, error } = await sb
+    .from("nursing_mock_exams")
+    .select("id,title,description,duration_minutes,questions")
+    .eq("published", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    list.textContent = "Could not load exams: " + error.message;
+    return;
+  }
+
+  studentMockExams = data || [];
+
+  list.innerHTML = studentMockExams.map(exam =>
+    `<div class="question">
+      <h3>${esc(exam.title)}</h3>
+      <p class="muted">${esc(exam.description || "")}</p>
+      <p>${exam.questions.length} questions · ${exam.duration_minutes} minutes</p>
+      <button class="btn primary" onclick="startPublishedExam(${exam.id})">
+        Start exam
+      </button>
+    </div>`
+  ).join("") || '<div class="empty">No published practice exams yet.</div>';
+}
+
+function startPublishedExam(id) {
+  const exam = studentMockExams.find(e => e.id === id);
+  if (!exam) return;
+
+  clearInterval(studentExamTimer);
+
+  studentExamState = {
+    exam,
+    answers: {},
+    seconds: exam.duration_minutes * 60,
+    finished: false
+  };
+
+  drawPublishedExam();
+
+  studentExamTimer = setInterval(() => {
+    if (!studentExamState || studentExamState.finished) return;
+
+    studentExamState.seconds--;
+
+    const timer = $("publishedTimer");
+    if (timer) {
+      const s = studentExamState.seconds;
+      timer.textContent = Math.floor(s / 60) + ":" +
+        String(s % 60).padStart(2, "0");
+    }
+
+    if (studentExamState.seconds <= 0) {
+      finishPublishedExam();
+    }
+  }, 1000);
+}
+
+function drawPublishedExam() {
+  const exam = studentExamState.exam;
+
+  $("studentExamRunner").innerHTML =
+    `<div class="question">
+      <h3>${esc(exam.title)}</h3>
+      <p>Time remaining: <b id="publishedTimer">${Math.floor(studentExamState.seconds / 60)}:${String(studentExamState.seconds % 60).padStart(2, "0")}</b></p>
+      <p class="muted">You can change your answers before submitting.</p>
+    </div>` +
+    exam.questions.map((q, i) => {
+      const selected = studentExamState.answers[i];
+
+      return `<article class="question">
+        <div class="qmeta">Question ${i + 1} of ${exam.questions.length}</div>
+        <h3>${esc(q.question)}</h3>
+        ${q.options.map((option, j) =>
+          `<button class="option"
+            ${studentExamState.finished ? "disabled" : ""}
+            style="${selected === j ? "outline:2px solid var(--green)" : ""}"
+            onclick="choosePublishedAnswer(${i},${j})">
+            ${String.fromCharCode(65 + j)}. ${esc(option)}
+          </button>`
+        ).join("")}
+        ${studentExamState.finished ?
+          `<div class="explanation">
+            <b>Correct answer: ${String.fromCharCode(65 + Number(q.answer))}</b>
+            <br>${esc(q.explanation || "No explanation available.")}
+          </div>` : ""}
+      </article>`;
+    }).join("") +
+    (studentExamState.finished
+      ? `<h3>Exam submitted. Your score: ${exam.questions.filter((q, i) => studentExamState.answers[i] === Number(q.answer)).length}/${exam.questions.length}</h3>`
+      : `<button class="btn primary" onclick="finishPublishedExam()">Submit exam</button>`);
+}
+
+function choosePublishedAnswer(questionIndex, optionIndex) {
+  if (!studentExamState || studentExamState.finished) return;
+
+  studentExamState.answers[questionIndex] = optionIndex;
+  drawPublishedExam();
+}
+
+function finishPublishedExam() {
+  if (!studentExamState || studentExamState.finished) return;
+
+  studentExamState.finished = true;
+  clearInterval(studentExamTimer);
+  drawPublishedExam();
+}
 async function toggleMockExam(id, publish) {
   if (!currentAdmin) return;
 
