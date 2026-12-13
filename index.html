@@ -529,14 +529,15 @@ async function reviewStudentPayment(id,approve){
  await loadCbeAdmin();
 }
 function normalizeStudentPhone(value){
- let phone=value.replace(/[\\s()-]/g,"");
+ let phone=value.replace(/[\s()-]/g,"");
  if(phone.startsWith("00"))phone="+"+phone.slice(2);
  if(phone.startsWith("09")||phone.startsWith("07"))phone="+251"+phone.slice(1);
+ else if(phone.startsWith("251"))phone="+"+phone;
  else if(phone.startsWith("9")||phone.startsWith("7"))phone="+251"+phone;
  return phone;
 }
 function studentLoginEmail(phone){
- const digits=phone.replace(/\\D/g,"");
+ const digits=phone.replace(/\D/g,"");
  return "student."+digits+"@phone-login.example";
 }
 $("studentRegister").addEventListener("click",async()=>{
