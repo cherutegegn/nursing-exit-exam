@@ -280,34 +280,19 @@ let studentMockExams = [];
 let studentExamState = null;
 let studentExamTimer = null;
 
-async function loadStudentMockExams() {
-  const list = $("studentMockList");
-
-  const { data, error } = await sb
-    .from("nursing_mock_exams")
-    .select("id,title,description,duration_minutes,questions,is_premium")
-    .eq("published", true)
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    list.textContent = "Could not load exams: " + error.message;
-    return;
-  }
-
-  studentMockExams = (data || []).filter(exam => studentHasPremiumAccess || !exam.is_premium);
-
-  list.innerHTML = studentMockExams.map(exam =>
-    `<div class="question">
-      <h3>${esc(exam.title)}</h3>
-      <p class="muted">${esc(exam.description || "")}</p>
-      <p>${exam.questions.length} questions · ${exam.duration_minutes} minutes · ${exam.is_premium ? "Premium" : "Free"}</p>
-      <button class="btn primary" onclick="startPublishedExam(${exam.id})">
-        Start exam
-      </button>
-    </div>`
-  ).join("") || '<div class="empty">No published practice exams yet.</div>';
+async function loadStudentMockExams(){
+ const list=$("studentMockList");
+ const catalog=await sb.rpc("get_mock_exam_catalog");
+ if(catalog.error){list.textContent="Could not load exams: "+catalog.error.message;return;}
+ let exams=[];
+ const query=sb.from("nursing_mock_exams").select("id,title,description,duration_minutes,questions,is_premium").eq("published",true).order("created_at",{ascending:false});
+ const result=studentHasPremiumAccess?await query:await query.eq("is_premium",false);
+ if(result.error){list.textContent="Could not load exams: "+result.error.message;return;}
+ exams=result.data||[];studentMockExams=exams;
+ let html=exams.map(e=>'<div class="question"><h3>'+esc(e.title)+'</h3><p>'+esc(e.description||"")+'</p><p>'+e.questions.length+' questions · '+e.duration_minutes+' minutes · '+(e.is_premium?"Premium":"Free")+'</p><button class="btn primary" onclick="startPublishedExam(\\''+e.id+'\\')">Start exam</button></div>').join("");
+ if(!studentHasPremiumAccess) html+=(catalog.data||[]).filter(e=>e.is_premium).map(e=>'<div class="question"><h3>🔒 '+esc(e.title)+'</h3><p>'+esc(e.description||"Premium practice exam")+'</p><p>Premium exam · '+e.duration_minutes+' minutes</p><button class="btn primary" onclick="showPage(\\'account\\')">Unlock with Premium</button></div>').join("");
+ list.innerHTML=html||'<div class="empty">No published practice exams yet.</div>';
 }
-
 function startPublishedExam(id) {
   const exam = studentMockExams.find(e => e.id === id);
   if (!exam) return;
