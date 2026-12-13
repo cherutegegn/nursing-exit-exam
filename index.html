@@ -81,6 +81,8 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
   <div class="stats"><div class="stat"><strong id="timer">10:00</strong><span>Time allowed</span></div><div class="stat"><strong id="mockCount">0/10</strong><span>Answered</span></div><div class="stat"><strong id="mockScore">—</strong><span>Score</span></div><div class="stat"><strong>10</strong><span>Questions</span></div></div>
   <button class="btn primary" id="startMock">Start / restart mock exam</button><div id="mockArea"></div><hr style="margin:30px 0;border-color:#29483c">
 <h3>📚 Published Practice Exams</h3>
+<div class="toolbar" style="display:grid;grid-template-columns:1fr 1fr"><input id="studentExamName" maxlength="100" placeholder="Your full name"><input id="studentExamId" maxlength="60" placeholder="Student ID"></div>
+<p class="muted">Enter your name and student ID before starting an exam. Your score will be recorded for the administrator.</p>
 <div id="studentMockList"></div>
 <div id="studentMockRunner"></div>
  </div>
@@ -116,6 +118,9 @@ style="width:100%;padding:12px;margin:8px 0">
 
 <h3>Uploaded Practice Exams</h3>
 <div id="adminMockList"></div>
+<h3>📊 Student Mock Exam Results</h3>
+<p class="muted">Completed published exams submitted by students.</p>
+<div id="adminMockResults"></div>
    <h3>Add a question</h3><div class="toolbar"><select id="qYear"></select><select id="qSubject"><option>Fundamentals</option><option>Medical-Surgical</option><option>Maternal Health</option><option>Pediatrics</option><option>Public Health</option><option>Psychiatry</option></select></div>
    <input id="qText" placeholder="Question text" style="width:100%;margin:6px 0;padding:12px"><div class="toolbar" style="display:grid;grid-template-columns:1fr 1fr"><input id="opt0" placeholder="Option A"><input id="opt1" placeholder="Option B"><input id="opt2" placeholder="Option C"><input id="opt3" placeholder="Option D"></div>
    <div class="toolbar"><select id="qAnswer"><option value="0">Correct answer: A</option><option value="1">Correct answer: B</option><option value="2">Correct answer: C</option><option value="3">Correct answer: D</option></select></div><textarea id="qExplanation" placeholder="Detailed explanation" style="width:100%;min-height:100px;padding:12px;background:#091e16;color:white;border:1px solid #29483c;border-radius:10px"></textarea><div class="toolbar"><button class="btn primary" id="saveQuestion">Publish question</button><button class="btn" onclick="document.getElementById('adminJson').click()">Bulk import JSON</button><input class="hide" type="file" id="adminJson" accept=".json,application/json"></div><p class="muted" id="uploadMessage"></p><h3>Published questions</h3><div id="adminQuestionList"></div>
@@ -142,7 +147,7 @@ const sb = sbReady ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KE
 let currentAdmin = null;
 async function loadSharedQuestions(){ if(!sb)return; const {data,error}=await sb.from("nursing_questions").select("id,year,subject,topic,question,options,answer,explanation,published").eq("published",true).order("year").order("created_at"); if(error){console.error(error);$("questionList").innerHTML="Could not load the online question bank: "+esc(error.message);return;} questions=[...demoQuestions.map(q=>({...q,demo:true})),...(data||[])]; renderYears();renderQuestions();renderStats(); }
 async function checkAdmin(){ if(!sb)return; const {data:{session}}=await sb.auth.getSession(); currentAdmin=session?.user||null; if(currentAdmin){const {data,error}=await sb.from("admin_users").select("user_id").eq("user_id",currentAdmin.id).maybeSingle(); if(error||!data)currentAdmin=null;} updateAdminUI(); }
-function updateAdminUI(){ const ok=!!currentAdmin; $("adminLoggedOut").classList.toggle("hide",ok);$("adminLoggedIn").classList.toggle("hide",!ok);$("adminNav").textContent=ok?"Admin":"Admin login"; if(ok){$("adminWelcome").textContent="Signed in as "+currentAdmin.email;loadAdminQuestions();loadAdminMockExams();} }
+function updateAdminUI(){ const ok=!!currentAdmin; $("adminLoggedOut").classList.toggle("hide",ok);$("adminLoggedIn").classList.toggle("hide",!ok);$("adminNav").textContent=ok?"Admin":"Admin login"; if(ok){$("adminWelcome").textContent="Signed in as "+currentAdmin.email;loadAdminQuestions();loadAdminMockExams();loadAdminMockResults();} }
 async function loadAdminQuestions(){if(!currentAdmin)return;const {data,error}=await sb.from("nursing_questions").select("id,year,subject,topic,question").order("year").order("created_at",{ascending:false});$("adminQuestionList").innerHTML=error?"Could not load questions.":(data||[]).map(q=>`<div class="question"><b>${q.year} · ${esc(q.subject)}</b><p>${esc(q.question)}</p><button class="btn" onclick="editQuestion('${q.id}')">Edit</button> <button class="btn" onclick="deleteQuestion('${q.id}')">Delete</button></div>`).join("")||"No uploaded questions yet.";}
 async function editQuestion(id){if(!currentAdmin)return;const {data:q,error:readError}=await sb.from("nursing_questions").select("*").eq("id",id).single();if(readError){alert(readError.message);return;}const question=prompt("Edit question text:",q.question);if(question===null)return;const explanation=prompt("Edit explanation:",q.explanation||"");if(explanation===null)return;const {error}=await sb.from("nursing_questions").update({question,explanation}).eq("id",id);if(error)alert("Update failed: "+error.message);else{await loadSharedQuestions();await loadAdminQuestions();}}
 async function deleteQuestion(id){if(!currentAdmin||!confirm("Delete this question permanently?"))return;const {error}=await sb.from("nursing_questions").delete().eq("id",id);$("uploadMessage").textContent=error?error.message:"Question deleted.";await loadSharedQuestions();await loadAdminQuestions();}
@@ -309,11 +314,18 @@ function startPublishedExam(id) {
 
   clearInterval(studentExamTimer);
 
+  const studentName = $("studentExamName").value.trim();
+  const studentId = $("studentExamId").value.trim();
+  if (!studentName || !studentId) { alert("Please enter your full name and student ID before starting."); return; }
+
   studentExamState = {
     exam,
+    studentName,
+    studentId,
     answers: {},
     seconds: exam.duration_minutes * 60,
-    finished: false
+    finished: false,
+    saved: false
   };
 
   drawPublishedExam();
@@ -378,13 +390,41 @@ function choosePublishedAnswer(questionIndex, optionIndex) {
   drawPublishedExam();
 }
 
-function finishPublishedExam() {
+async function finishPublishedExam() {
   if (!studentExamState || studentExamState.finished) return;
 
   studentExamState.finished = true;
   clearInterval(studentExamTimer);
   drawPublishedExam();
+
+  const exam = studentExamState.exam;
+  const total = exam.questions.length;
+  const score = exam.questions.filter((q, i) => studentExamState.answers[i] === Number(q.answer)).length;
+  const answers = exam.questions.map((q, i) => ({ question: q.question, selected: studentExamState.answers[i] ?? null, correct: Number(q.answer), is_correct: studentExamState.answers[i] === Number(q.answer) }));
+  const { error } = await sb.from("nursing_mock_exam_results").insert({
+    exam_id: exam.id,
+    exam_title: exam.title,
+    student_name: studentExamState.studentName,
+    student_id: studentExamState.studentId,
+    score,
+    total_questions: total,
+    percentage: Math.round((score / total) * 100),
+    answers
+  });
+  const notice = document.createElement("p");
+  notice.className = "muted";
+  notice.textContent = error ? "Your exam is submitted, but the result could not be saved: " + error.message : "Your result has been saved successfully.";
+  $("studentMockRunner").appendChild(notice);
+  studentExamState.saved = !error;
 }
+async function loadAdminMockResults() {
+  if (!currentAdmin) return;
+  const target = $("adminMockResults");
+  const { data, error } = await sb.from("nursing_mock_exam_results").select("id,exam_title,student_name,student_id,score,total_questions,percentage,completed_at").order("completed_at", { ascending: false }).limit(500);
+  if (error) { target.textContent = "Could not load results: " + error.message; return; }
+  target.innerHTML = (data || []).map(r => `<div class="question"><b>${esc(r.student_name)} · ${esc(r.student_id)}</b><p>${esc(r.exam_title)} — <strong>${r.score}/${r.total_questions} (${r.percentage}%)</strong></p><p class="muted">${new Date(r.completed_at).toLocaleString()}</p></div>`).join("") || '<div class="empty">No completed published mock exams yet.</div>';
+}
+
 async function toggleMockExam(id, publish) {
   if (!currentAdmin) return;
 
