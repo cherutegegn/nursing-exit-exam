@@ -198,7 +198,7 @@ begin
     from pg_policies
     where schemaname = 'public'
       and tablename = 'nursing_questions'
-      and cmd = 'SELECT'
+      and cmd in ('SELECT','ALL')
   loop
     execute format('drop policy if exists %I on public.nursing_questions', p.policyname);
   end loop;
@@ -228,7 +228,7 @@ begin
     from pg_policies
     where schemaname = 'public'
       and tablename = 'nursing_mock_exams'
-      and cmd = 'SELECT'
+      and cmd in ('SELECT','ALL')
   loop
     execute format('drop policy if exists %I on public.nursing_mock_exams', p.policyname);
   end loop;
