@@ -106,7 +106,8 @@ style="width:100%;padding:12px;margin:8px 0">
 <input id="mockDuration" type="number" value="120" min="1"
 style="width:100%;padding:12px;margin:8px 0">
 
-<label><input type="checkbox" id="mockPremium" checked> Premium exam (paid students only)</label>\n<label>Upload exam JSON</label>
+<label><input type="checkbox" id="mockPremium" checked> Premium exam (paid students only)</label>
+<label>Upload exam JSON</label>
 <input id="mockJsonFile" type="file" accept=".json,application/json">
 
 <div class="toolbar">
@@ -140,7 +141,8 @@ const SUPABASE_URL = "https://cbegtyjeecnuvygjdeba.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_dFr_fp2FiWX-Ht_ArDjKRA_7MdGeoCu";
 const sbReady = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("YOUR_") && !SUPABASE_ANON_KEY.includes("YOUR_");
 const sb = (sbReady && window.supabase && typeof window.supabase.createClient === "function") ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-let currentAdmin = null;\nlet studentHasPremiumAccess = false;
+let currentAdmin = null;
+let studentHasPremiumAccess = false;
 async function loadSharedQuestions(){ if(!sb)return; const {data,error}=await sb.from("nursing_questions").select("id,year,subject,topic,question,options,answer,explanation,published,is_premium").eq("published",true).order("year").order("created_at"); if(error){console.error(error);$("questionList").innerHTML="Could not load the online question bank: "+esc(error.message);return;} questions=(data||[]); renderYears();renderQuestions();renderStats(); }
 async function checkAdmin(){ if(!sb)return; const {data:{session}}=await sb.auth.getSession(); currentAdmin=session?.user||null; if(currentAdmin){const {data,error}=await sb.from("admin_users").select("user_id").eq("user_id",currentAdmin.id).maybeSingle(); if(error||!data)currentAdmin=null;} updateAdminUI(); }
 function updateAdminUI(){ const ok=!!currentAdmin; $("adminLoggedOut").classList.toggle("hide",ok);$("adminLoggedIn").classList.toggle("hide",!ok);$("adminNav").textContent=ok?"Admin":"Admin login"; if(ok){$("adminWelcome").textContent="Signed in as "+currentAdmin.email;loadAdminQuestions();loadAdminMockExams();loadAdminMockResults();loadCbeAdmin();} }
@@ -232,6 +234,7 @@ $("publishMockUpload").addEventListener("click", async () => {
       description: $("mockDescription").value.trim(),
       duration_minutes: duration,
       questions: pendingMockQuestions,
+      is_premium: $("mockPremium").checked,
       published: true
     });
 
@@ -241,6 +244,7 @@ $("publishMockUpload").addEventListener("click", async () => {
     $("mockTitle").value = "";
     $("mockDescription").value = "";
     $("mockJsonFile").value = "";
+    $("mockPremium").checked = true;
     $("mockUploadPreview").innerHTML = "";
     pendingMockQuestions = [];
     await loadAdminMockExams();
@@ -266,7 +270,7 @@ async function loadAdminMockExams() {
   $("adminMockList").innerHTML = (data || []).map(exam =>
     `<div class="question">
       <b>${esc(exam.title)}</b>
-      <p class="muted">${exam.duration_minutes} minutes · ${exam.questions.length} questions · ${exam.published ? "Published" : "Unpublished"}</p>
+      <p class="muted">${exam.duration_minutes} minutes · ${exam.questions.length} questions · ${exam.is_premium ? "PREMIUM" : "FREE"} · ${exam.published ? "Published" : "Unpublished"}</p>
       <button class="btn" onclick="toggleMockExam(${exam.id},${!exam.published})">${exam.published ? "Unpublish" : "Publish"}</button>
       <button class="btn" onclick="deleteMockExam(${exam.id})">Delete</button>
     </div>`
@@ -290,13 +294,13 @@ async function loadStudentMockExams() {
     return;
   }
 
-  studentMockExams = data || [];
+  studentMockExams = (data || []).filter(exam => studentHasPremiumAccess || !exam.is_premium);
 
   list.innerHTML = studentMockExams.map(exam =>
     `<div class="question">
       <h3>${esc(exam.title)}</h3>
       <p class="muted">${esc(exam.description || "")}</p>
-      <p>${exam.questions.length} questions · ${exam.duration_minutes} minutes</p>
+      <p>${exam.questions.length} questions · ${exam.duration_minutes} minutes · ${exam.is_premium ? "Premium" : "Free"}</p>
       <button class="btn primary" onclick="startPublishedExam(${exam.id})">
         Start exam
       </button>
@@ -307,6 +311,7 @@ async function loadStudentMockExams() {
 function startPublishedExam(id) {
   const exam = studentMockExams.find(e => e.id === id);
   if (!exam) return;
+  if (exam.is_premium && !studentHasPremiumAccess) { alert("This exam is for premium students. Please subscribe to unlock it."); return; }
 
   clearInterval(studentExamTimer);
 
@@ -485,11 +490,19 @@ async function refreshStudentAccount(){
  const logged=!!user;
  $("studentLoggedOut").classList.toggle("hide",logged);
  $("studentLoggedIn").classList.toggle("hide",!logged);
- if(!logged)return;
+ if(!logged){
+  studentHasPremiumAccess=false;
+  await loadSharedQuestions();
+  await loadStudentMockExams();
+  return;
+ }
  const {data:profile}=await sb.from("student_profiles").select("full_name,premium_expires_at").eq("user_id",user.id).maybeSingle();
   const studentName=profile?.full_name||user.user_metadata?.full_name||user.email||"Student";
   $("studentWelcome").textContent="Welcome, "+studentName;
- const active=profile?.premium_expires_at && new Date(profile.premium_expires_at)>new Date();
+ const active=!!(profile?.premium_expires_at && new Date(profile.premium_expires_at)>new Date());
+ studentHasPremiumAccess=active;
+ await loadSharedQuestions();
+ await loadStudentMockExams();
  $("premiumStatus").textContent=active?"Premium access active":"Free account";
  $("premiumExpiry").textContent=active?"Expires: "+new Date(profile.premium_expires_at).toLocaleString():"Premium access begins after payment approval.";
  const {data:settings}=await sb.from("cbe_payment_settings").select("account_name,phone_number,instructions").eq("id",true).maybeSingle();
