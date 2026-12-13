@@ -544,7 +544,7 @@ $("studentRegister").addEventListener("click",async()=>{
  const full_name=$("studentName").value.trim(),phone_number=normalizeStudentPhone($("studentPhone").value.trim()),password=$("studentPassword").value;
  const msg=$("studentAuthMessage");
  if(!sb){msg.textContent="Account service is unavailable. Please try again later.";return;}
- if(!full_name||!/^\\+251[79]\\d{8}$/.test(phone_number)||password.length<6){msg.textContent="Enter your full name, a valid Ethiopian mobile number, and a password of at least 6 characters.";return;}
+ if(!full_name||!(phone_number.length===13 && phone_number.startsWith("+251") && (phone_number[4]==="9" || phone_number[4]==="7") && /^\d{8}$/.test(phone_number.slice(5)))||password.length<6){msg.textContent="Enter your full name, a valid Ethiopian mobile number, and a password of at least 6 characters.";return;}
  const email=studentLoginEmail(phone_number);
  const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name,phone_number}}});
  msg.textContent=error?error.message:(data.session?"Account created and signed in.":"Account created. Please check that email confirmation is disabled in Supabase, then sign in using your phone number and password.");
@@ -554,7 +554,7 @@ $("studentSignIn").addEventListener("click",async()=>{
  const phone=normalizeStudentPhone($("studentPhone").value.trim()),password=$("studentPassword").value;
  const msg=$("studentAuthMessage");
  if(!sb){msg.textContent="Account service is unavailable. Please try again later.";return;}
- if(!/^\\+251[79]\\d{8}$/.test(phone)||!password){msg.textContent="Enter your Ethiopian phone number and password.";return;}
+ if(!(phone.length===13 && phone.startsWith("+251") && (phone[4]==="9" || phone[4]==="7") && /^\d{8}$/.test(phone.slice(5)))||!password){msg.textContent="Enter your Ethiopian phone number and password.";return;}
  const {error}=await sb.auth.signInWithPassword({email:studentLoginEmail(phone),password});
  msg.textContent=error?error.message:"Signed in successfully.";
  if(!error)await refreshStudentAccount();
