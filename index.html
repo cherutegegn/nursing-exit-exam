@@ -530,25 +530,31 @@ async function reviewStudentPayment(id,approve){
 }
 function normalizeStudentPhone(value){
  let phone=value.replace(/[\\s()-]/g,"");
+ if(phone.startsWith("00"))phone="+"+phone.slice(2);
  if(phone.startsWith("09")||phone.startsWith("07"))phone="+251"+phone.slice(1);
  else if(phone.startsWith("9")||phone.startsWith("7"))phone="+251"+phone;
  return phone;
+}
+function studentLoginEmail(phone){
+ const digits=phone.replace(/\\D/g,"");
+ return "student."+digits+"@phone-login.example";
 }
 $("studentRegister").addEventListener("click",async()=>{
  const full_name=$("studentName").value.trim(),phone_number=normalizeStudentPhone($("studentPhone").value.trim()),password=$("studentPassword").value;
  const msg=$("studentAuthMessage");
  if(!sb){msg.textContent="Account service is unavailable. Please try again later.";return;}
- if(!full_name||!phone_number||password.length<6){msg.textContent="Enter your full name, phone number and a password of at least 6 characters.";return;}
- const {data,error}=await sb.auth.signUp({phone:phone_number,password,options:{data:{full_name,phone_number}}});
- msg.textContent=error?error.message:(data.session?"Account created and signed in.":"Account created. If phone verification is enabled, verify your phone before signing in.");
+ if(!full_name||!/^\\+251[79]\\d{8}$/.test(phone_number)||password.length<6){msg.textContent="Enter your full name, a valid Ethiopian mobile number, and a password of at least 6 characters.";return;}
+ const email=studentLoginEmail(phone_number);
+ const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name,phone_number}}});
+ msg.textContent=error?error.message:(data.session?"Account created and signed in.":"Account created. Please check that email confirmation is disabled in Supabase, then sign in using your phone number and password.");
  if(data.session)await refreshStudentAccount();
 });
 $("studentSignIn").addEventListener("click",async()=>{
  const phone=normalizeStudentPhone($("studentPhone").value.trim()),password=$("studentPassword").value;
  const msg=$("studentAuthMessage");
  if(!sb){msg.textContent="Account service is unavailable. Please try again later.";return;}
- if(!phone||!password){msg.textContent="Enter your phone number and password.";return;}
- const {error}=await sb.auth.signInWithPassword({phone,password});
+ if(!/^\\+251[79]\\d{8}$/.test(phone)||!password){msg.textContent="Enter your Ethiopian phone number and password.";return;}
+ const {error}=await sb.auth.signInWithPassword({email:studentLoginEmail(phone),password});
  msg.textContent=error?error.message:"Signed in successfully.";
  if(!error)await refreshStudentAccount();
 });
