@@ -290,7 +290,7 @@ $$;
 
 create or replace function public.get_mock_exam_catalog()
 returns table (
-  id uuid,
+  id bigint,
   title text,
   description text,
   duration_minutes integer,
