@@ -58,7 +58,7 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
  </div>
  <div class="section-head"><div><h2>Choose an exam year</h2><p>Select a year to practice its question bank.</p></div></div>
  <div class="years" id="yearGrid"></div>
- <div class="panel"><h2>Question bank</h2><p class="muted">Questions published by the administrator are shared with all students. Students cannot upload or change questions.</p><button class="btn" onclick="showPage('practice')">Open question bank</button></div>
+ <div class="panel"><h2>Question bank</h2><p class="muted">Free access includes 2015 and 2017 questions. Premium access unlocks all other years and premium questions.</p><button class="btn" onclick="showPage('practice')">Open question bank</button></div>
 </section>
 <section id="practice" class="page hide">
  <div class="panel"><div class="eyebrow">Question practice</div><h2>Practice questions</h2><p class="muted">Choose a year or subject, answer, then review the explanation.</p>
@@ -78,7 +78,7 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
  </div>
 </section>
 <section id="mock" class="page hide">
- <div class="panel"><div class="eyebrow">Timed assessment</div><h2>Mock examination</h2><p class="muted">Start a timed 10-question mock exam from the available question bank.</p>
+ <div class="panel"><div class="eyebrow">Timed assessment</div><h2>Mock examination</h2><p class="muted">Free students can take a 10-question mock exam using the 2015 and 2017 question bank. Premium students can access the full question bank.</p>
   <div class="stats"><div class="stat"><strong id="timer">10:00</strong><span>Time allowed</span></div><div class="stat"><strong id="mockCount">0/10</strong><span>Answered</span></div><div class="stat"><strong id="mockScore">—</strong><span>Score</span></div><div class="stat"><strong>10</strong><span>Questions</span></div></div>
   <button class="btn primary" id="startMock">Start / restart mock exam</button><div id="mockArea"></div><hr style="margin:30px 0;border-color:#29483c">
 <h3>📚 Published Practice Exams</h3>
@@ -106,7 +106,7 @@ style="width:100%;padding:12px;margin:8px 0">
 <input id="mockDuration" type="number" value="120" min="1"
 style="width:100%;padding:12px;margin:8px 0">
 
-<label>Upload exam JSON</label>
+<label><input type="checkbox" id="mockPremium" checked> Premium exam (paid students only)</label>\n<label>Upload exam JSON</label>
 <input id="mockJsonFile" type="file" accept=".json,application/json">
 
 <div class="toolbar">
@@ -134,18 +134,13 @@ style="width:100%;padding:12px;margin:8px 0">
 </main>
 <footer><div class="shell">© 2026 Nursing Exit Exam Preparations · <strong>DESIGNED BY CHERU TEGEGN</strong></div></footer>
 <script>
-const demoQuestions=[
- {id:"demo1",year:2026,subject:"Fundamentals",question:"A nurse is preparing to administer medication. Which action best supports safe medication practice?",options:["Administer the medication before checking the order","Verify the patient using two identifiers","Rely on the bed number","Document the medication before administration"],answer:1,explanation:"Use at least two approved patient identifiers and compare them with the medication order and medication label. Bed number and room number are not patient identifiers."},
- {id:"demo2",year:2026,subject:"Maternal Health",question:"Which finding in a pregnant woman with pre-eclampsia requires urgent evaluation?",options:["Mild ankle edema at the end of the day","Persistent severe headache and visual disturbance","Occasional nausea in early pregnancy","Increased appetite"],answer:1,explanation:"Persistent severe headache and visual disturbance may indicate severe features and risk of eclampsia or other complications. Urgent assessment and management are required."},
- {id:"demo3",year:2026,subject:"Pediatrics",question:"A child with diarrhea has lethargy and is unable to drink. What is the priority nursing action?",options:["Give fruit juice","Assess urgently and initiate the appropriate severe dehydration protocol","Wait for the next feeding","Provide only home-care advice"],answer:1,explanation:"Lethargy and inability to drink are general danger features. The child needs urgent assessment and treatment according to the applicable national/IMNCI protocol."},
- {id:"demo4",year:2026,subject:"Medical-Surgical",question:"A patient with diabetes is sweating, trembling, and confused. What should the nurse do first?",options:["Suspect hypoglycemia and check blood glucose promptly","Give the scheduled insulin dose","Encourage exercise","Restrict all oral intake without assessment"],answer:0,explanation:"The manifestations are consistent with possible hypoglycemia. Check blood glucose promptly and treat based on the patient's consciousness, ability to swallow, and local protocol."}
-];
+const demoQuestions=[];
 // Configure these two public Supabase project values after creating your project. Never put a service-role key here.
 const SUPABASE_URL = "https://cbegtyjeecnuvygjdeba.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_dFr_fp2FiWX-Ht_ArDjKRA_7MdGeoCu";
 const sbReady = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("YOUR_") && !SUPABASE_ANON_KEY.includes("YOUR_");
 const sb = (sbReady && window.supabase && typeof window.supabase.createClient === "function") ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-let currentAdmin = null;
+let currentAdmin = null;\nlet studentHasPremiumAccess = false;
 async function loadSharedQuestions(){ if(!sb)return; const {data,error}=await sb.from("nursing_questions").select("id,year,subject,topic,question,options,answer,explanation,published,is_premium").eq("published",true).order("year").order("created_at"); if(error){console.error(error);$("questionList").innerHTML="Could not load the online question bank: "+esc(error.message);return;} questions=[...demoQuestions.map(q=>({...q,demo:true})),...(data||[])]; renderYears();renderQuestions();renderStats(); }
 async function checkAdmin(){ if(!sb)return; const {data:{session}}=await sb.auth.getSession(); currentAdmin=session?.user||null; if(currentAdmin){const {data,error}=await sb.from("admin_users").select("user_id").eq("user_id",currentAdmin.id).maybeSingle(); if(error||!data)currentAdmin=null;} updateAdminUI(); }
 function updateAdminUI(){ const ok=!!currentAdmin; $("adminLoggedOut").classList.toggle("hide",ok);$("adminLoggedIn").classList.toggle("hide",!ok);$("adminNav").textContent=ok?"Admin":"Admin login"; if(ok){$("adminWelcome").textContent="Signed in as "+currentAdmin.email;loadAdminQuestions();loadAdminMockExams();loadAdminMockResults();loadCbeAdmin();} }
@@ -160,7 +155,7 @@ function answeredIds(){return Object.keys(progress)}
 function renderStats(){let ids=answeredIds(),correct=ids.filter(id=>progress[id].correct).length; $("totalStat").textContent=questions.length;$("answeredStat").textContent=ids.length;$("accuracyStat").textContent=(ids.length?Math.round(correct/ids.length*100):0)+"%";$("pAnswered").textContent=ids.length;$("pCorrect").textContent=correct;$("pAccuracy").textContent=(ids.length?Math.round(correct/ids.length*100):0)+"%";$("pRemaining").textContent=Math.max(0,questions.length-ids.length);renderSubjectProgress()}
 function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hide",p.id!==name));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));if(name==="account")refreshStudentAccount();if(name==="practice")renderQuestions();if(name==="mock")loadStudentMockExams();if(name==="progress")renderStats();window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
-function renderYears(){let years=Array.from({length:12},(_,i)=>2015+i);$("yearGrid").innerHTML=years.map(y=>{let count=questions.filter(q=>Number(q.year)===y).length;return `<div class="year-card" onclick="filterYear(${y})"><strong>${y}</strong><small>${count} questions currently loaded</small><div class="bar"><i style="width:${count?100:0}%"></i></div></div>`}).join("");$("yearFilter").innerHTML='<option value="all">All years</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join("")}
+function renderYears(){let years=studentHasPremiumAccess?Array.from({length:12},(_,i)=>2015+i):[2015,2017];$("yearGrid").innerHTML=years.map(y=>{let count=questions.filter(q=>Number(q.year)===y).length;return `<div class="year-card" onclick="filterYear(${y})"><strong>${y}</strong><small>${count} questions currently loaded</small><div class="bar"><i style="width:${count?100:0}%"></i></div></div>`}).join("");$("yearFilter").innerHTML='<option value="all">All years</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join("")}
 function filterYear(y){showPage("practice");$("yearFilter").value=y;renderQuestions()}
 let practiceSelections={};
 function renderQuestions(){let year=$("yearFilter").value,subject=$("subjectFilter").value,term=$("searchBox").value.toLowerCase();let list=questions.filter(q=>(year==="all"||String(q.year)===year)&&(subject==="all"||q.subject===subject)&&(q.question.toLowerCase().includes(term)||q.subject.toLowerCase().includes(term)));$("questionList").innerHTML=list.length?list.map(q=>{let submitted=!!progress[q.id]?.submitted;let selected=practiceSelections[q.id]??progress[q.id]?.selected;return `<article class="question" data-question-id="${esc(q.id)}"><div class="qmeta">${q.year} · ${esc(q.subject)} ${q.demo?"· DEMONSTRATION":""}</div><h3>${esc(q.question)}</h3><div>${q.options.map((o,i)=>`<button class="option ${submitted&&i===Number(q.answer)?"correct":submitted&&i===selected?"wrong":""}" ${submitted?"disabled":""} onclick="selectPracticeAnswer('${q.id}',${i},this)">${String.fromCharCode(65+i)}. ${esc(o)}</button>`).join("")}</div>${submitted?`<div class="explanation"><b class="${progress[q.id].correct?"feedback-good":"feedback-bad"}">${progress[q.id].correct?"Correct!":"Incorrect."}</b><br><b>Correct answer: ${String.fromCharCode(65+Number(q.answer))}. ${esc(q.options[Number(q.answer)])}</b><br>${esc(q.explanation||"No explanation has been added yet.")}</div>`:`<div class="answer-actions"><button class="btn primary" ${selected===undefined?"disabled":""} onclick="submitPracticeAnswer('${q.id}',this)">Submit answer</button><span class="muted" id="selected-${esc(q.id)}">${selected===undefined?"Choose one option above.":"Your selected answer: "+String.fromCharCode(65+selected)}</span></div>`}</article>`}).join(""):'<div class="empty">No questions found. Import your question bank or choose another filter.</div>'}
@@ -286,7 +281,7 @@ async function loadStudentMockExams() {
 
   const { data, error } = await sb
     .from("nursing_mock_exams")
-    .select("id,title,description,duration_minutes,questions")
+    .select("id,title,description,duration_minutes,questions,is_premium")
     .eq("published", true)
     .order("created_at", { ascending: false });
 
