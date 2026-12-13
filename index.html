@@ -491,8 +491,10 @@ async function refreshStudentAccount(){
  $("studentLoggedOut").classList.toggle("hide",logged);
  $("studentLoggedIn").classList.toggle("hide",!logged);
  if(!logged)return;
- $("studentWelcome").textContent="Signed in as "+(user.email||"student");
- const {data:profile}=await sb.from("student_profiles").select("premium_expires_at").eq("user_id",user.id).maybeSingle();
+ const {data:profile}=await sb.from("student_profiles").select("full_name,premium_expires_at").eq("user_id",user.id).maybeSingle();
+  const studentName=profile?.full_name||user.user_metadata?.full_name||user.email||"Student";
+  $("studentWelcome").textContent="Welcome, "+studentName;
+ const {data:profile}=await sb.from("student_profiles").select("full_name,premium_expires_at").eq("user_id",user.id).maybeSingle();
  const active=profile?.premium_expires_at && new Date(profile.premium_expires_at)>new Date();
  $("premiumStatus").textContent=active?"Premium access active":"Free account";
  $("premiumExpiry").textContent=active?"Expires: "+new Date(profile.premium_expires_at).toLocaleString():"Premium access begins after payment approval.";
