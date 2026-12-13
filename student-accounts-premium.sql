@@ -255,3 +255,61 @@ create policy "Admins manage nursing mock exams"
   on public.nursing_mock_exams for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 grant insert, update, delete on public.nursing_mock_exams to authenticated;
+
+
+-- Safe public catalogs: expose titles, categories and counts without revealing
+-- premium question text, answer choices, explanations or mock exam question JSON.
+create or replace function public.get_question_catalog()
+returns table (
+  year integer,
+  subject text,
+  question_count bigint,
+  is_locked boolean
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    q.year::integer,
+    q.subject::text,
+    count(*)::bigint,
+    (
+      not public.has_active_premium_access()
+      and bool_or(
+        coalesce(q.is_premium, false)
+        or q.year::text not in ('2015','2017')
+      )
+    ) as is_locked
+  from public.nursing_questions q
+  where q.published = true
+  group by q.year, q.subject
+  order by q.year, q.subject;
+$$;
+
+create or replace function public.get_mock_exam_catalog()
+returns table (
+  id uuid,
+  title text,
+  description text,
+  duration_minutes integer,
+  is_premium boolean
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select e.id, e.title, e.description, e.duration_minutes, e.is_premium
+  from public.nursing_mock_exams e
+  where e.published = true
+    and e.is_premium = true
+    and not public.has_active_premium_access()
+  order by e.created_at desc;
+$$;
+
+revoke all on function public.get_question_catalog() from public;
+revoke all on function public.get_mock_exam_catalog() from public;
+grant execute on function public.get_question_catalog() to anon, authenticated;
+grant execute on function public.get_mock_exam_catalog() to anon, authenticated;
