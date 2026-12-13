@@ -29,6 +29,43 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
   try {
+    const authorization = req.headers.get("Authorization") || "";
+    if (!authorization.startsWith("Bearer ")) {
+      return json({ error: "Please sign in with a student account to use the AI Tutor." }, 401);
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!supabaseUrl || !supabaseAnonKey) {
+      return json({ error: "Supabase authentication is not configured for the tutor." }, 500);
+    }
+
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser();
+    if (userError || !userData.user) {
+      return json({ error: "Your session is invalid. Please sign in again." }, 401);
+    }
+
+    const { data: isAdmin, error: adminError } = await userClient.rpc("is_admin");
+    if (adminError) {
+      return json({ error: "Could not verify account access. Please contact the administrator." }, 403);
+    }
+    const { data: profile, error: profileError } = await userClient
+      .from("student_profiles")
+      .select("premium_expires_at")
+      .eq("user_id", userData.user.id)
+      .maybeSingle();
+    if (profileError) {
+      return json({ error: "Could not verify premium access. Please try again." }, 403);
+    }
+    const premiumActive = !!(profile?.premium_expires_at && new Date(profile.premium_expires_at).getTime() > Date.now());
+    if (!isAdmin && !premiumActive) {
+      return json({ error: "The AI Tutor is a premium feature. Please subscribe to unlock it." }, 403);
+    }
+
     const apiKey = Deno.env.get("GEMINI_API_KEY");
     if (!apiKey) return json({ error: "GEMINI_API_KEY is missing from Supabase Edge Function secrets." }, 500);
 
