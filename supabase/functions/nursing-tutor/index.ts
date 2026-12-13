@@ -1,5 +1,6 @@
 // Supabase Edge Function: nursing-tutor
-// Required Supabase secrets: GEMINI_API_KEY, SUPABASE_URL, SUPABASE_ANON_KEY\nimport { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Required Supabase secrets: GEMINI_API_KEY, SUPABASE_URL, SUPABASE_ANON_KEY
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
