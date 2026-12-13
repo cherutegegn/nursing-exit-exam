@@ -186,3 +186,60 @@ drop policy if exists "Admins view payment proof" on storage.objects;
 create policy "Admins view payment proof"
 on storage.objects for select to authenticated
 using (bucket_id = 'payment-proofs' and public.is_admin());
+
+
+-- Premium access enforcement for the shared question bank and uploaded mock exams.
+-- Free students may read only free questions from 2015 and 2017.
+do $$
+declare p record;
+begin
+  for p in
+    select policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'nursing_questions'
+      and cmd = 'SELECT'
+  loop
+    execute format('drop policy if exists %I on public.nursing_questions', p.policyname);
+  end loop;
+end $$;
+
+create policy "Students read only entitled nursing questions"
+  on public.nursing_questions for select to anon, authenticated
+  using (
+    public.is_admin()
+    or (published = true and public.has_active_premium_access())
+    or (published = true and coalesce(is_premium, false) = false and year::text in ('2015','2017'))
+  );
+
+grant select on public.nursing_questions to anon, authenticated;
+
+-- Uploaded exams are premium by default. Admins can mark selected exams free.
+alter table public.nursing_mock_exams
+  add column if not exists is_premium boolean not null default true;
+alter table public.nursing_mock_exams enable row level security;
+
+-- Remove older SELECT policies so they cannot accidentally expose premium exam JSON.
+do $$
+declare p record;
+begin
+  for p in
+    select policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'nursing_mock_exams'
+      and cmd = 'SELECT'
+  loop
+    execute format('drop policy if exists %I on public.nursing_mock_exams', p.policyname);
+  end loop;
+end $$;
+
+create policy "Students read only entitled published mock exams"
+  on public.nursing_mock_exams for select to anon, authenticated
+  using (
+    public.is_admin()
+    or (published = true and is_premium = false)
+    or (published = true and public.has_active_premium_access())
+  );
+
+grant select on public.nursing_mock_exams to anon, authenticated;
