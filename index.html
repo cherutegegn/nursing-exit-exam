@@ -507,9 +507,19 @@ async function loadCbeAdmin(){
  if(!currentAdmin)return;
  const {data:settings}=await sb.from("cbe_payment_settings").select("*").eq("id",true).maybeSingle();
  if(settings){$("cbeAccountName").value=settings.account_name||"";$("cbePhoneNumber").value=settings.phone_number||"";$("cbeInstructions").value=settings.instructions||"";}
- const {data,error}=await sb.from("premium_payment_requests").select("id,user_id,plan_days,amount_etb,transaction_reference,status").order("created_at",{ascending:false}).limit(100);
+ const {data,error}=await sb.from("premium_payment_requests").select("id,user_id,plan_days,amount_etb,transaction_reference,status,screenshot_path").order("created_at",{ascending:false}).limit(100);
  if(error){$("adminPaymentRequests").textContent=error.message;return;}
- $("adminPaymentRequests").innerHTML=(data||[]).map(p=>'<div class="question"><b>'+p.plan_days+' days · '+p.amount_etb+' ETB</b><p>Student account: '+esc(p.user_id)+'</p><p>Reference: '+esc(p.transaction_reference)+' · '+esc(p.status)+'</p>'+(p.status==="pending"?'<button class="btn primary" onclick="reviewStudentPayment(\''+p.id+'\',true)">Approve</button> <button class="btn" onclick="reviewStudentPayment(\''+p.id+'\',false)">Reject</button>':'')+'</div>').join("")||"No payment requests yet.";
+ const rows=[];
+ for(const p of (data||[])){
+  let proof="";
+  if(p.screenshot_path){
+   const signed=await sb.storage.from("payment-proofs").createSignedUrl(p.screenshot_path,300);
+   if(signed.data?.signedUrl)proof='<p><a href="'+signed.data.signedUrl+'" target="_blank" rel="noopener">View payment screenshot</a></p>';
+   else proof='<p>Screenshot could not be opened.</p>';
+  }else proof='<p>No screenshot uploaded.</p>';
+  rows.push('<div class="question"><b>'+p.plan_days+' days · '+p.amount_etb+' ETB</b><p>Student account: '+esc(p.user_id)+'</p><p>Reference: '+esc(p.transaction_reference)+' · '+esc(p.status)+'</p>'+proof+(p.status==="pending"?'<button class="btn primary" onclick="reviewStudentPayment(\''+p.id+'\',true)">Approve</button> <button class="btn" onclick="reviewStudentPayment(\''+p.id+'\',false)">Reject</button>':'')+'</div>');
+ }
+ $("adminPaymentRequests").innerHTML=rows.join("")||"No payment requests yet.";
 }
 async function reviewStudentPayment(id,approve){
  if(!currentAdmin)return;
