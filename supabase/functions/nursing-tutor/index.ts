@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
         contents: [{ role: "user", parts: [{ text: question }] }],
         generationConfig: {
           candidateCount: 1,
-          maxOutputTokens: 1400,
+          maxOutputTokens: 1000,
           temperature: 0.4,
         },
       }),
