@@ -148,7 +148,7 @@ const sb = sbReady ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KE
 let currentAdmin = null;
 async function loadSharedQuestions(){ if(!sb)return; const {data,error}=await sb.from("nursing_questions").select("id,year,subject,topic,question,options,answer,explanation,published,is_premium").eq("published",true).order("year").order("created_at"); if(error){console.error(error);$("questionList").innerHTML="Could not load the online question bank: "+esc(error.message);return;} questions=[...demoQuestions.map(q=>({...q,demo:true})),...(data||[])]; renderYears();renderQuestions();renderStats(); }
 async function checkAdmin(){ if(!sb)return; const {data:{session}}=await sb.auth.getSession(); currentAdmin=session?.user||null; if(currentAdmin){const {data,error}=await sb.from("admin_users").select("user_id").eq("user_id",currentAdmin.id).maybeSingle(); if(error||!data)currentAdmin=null;} updateAdminUI(); }
-function updateAdminUI(){ const ok=!!currentAdmin; $("adminLoggedOut").classList.toggle("hide",ok);$("adminLoggedIn").classList.toggle("hide",!ok);$("adminNav").textContent=ok?"Admin":"Admin login"; if(ok){$("adminWelcome").textContent="Signed in as "+currentAdmin.email;loadAdminQuestions();loadAdminMockExams();loadAdminMockResults();} }
+function updateAdminUI(){ const ok=!!currentAdmin; $("adminLoggedOut").classList.toggle("hide",ok);$("adminLoggedIn").classList.toggle("hide",!ok);$("adminNav").textContent=ok?"Admin":"Admin login"; if(ok){$("adminWelcome").textContent="Signed in as "+currentAdmin.email;loadAdminQuestions();loadAdminMockExams();loadAdminMockResults();loadCbeAdmin();} }
 async function loadAdminQuestions(){if(!currentAdmin)return;const {data,error}=await sb.from("nursing_questions").select("id,year,subject,topic,question,is_premium").order("year").order("created_at",{ascending:false});$("adminQuestionList").innerHTML=error?"Could not load questions.":(data||[]).map(q=>`<div class="question"><b>${q.year} · ${esc(q.subject)} · ${q.is_premium ? "PREMIUM" : "FREE"}</b><p>${esc(q.question)}</p><button class="btn" onclick="editQuestion('${q.id}')">Edit</button> <button class="btn" onclick="deleteQuestion('${q.id}')">Delete</button></div>`).join("")||"No uploaded questions yet.";}
 async function editQuestion(id){if(!currentAdmin)return;const {data:q,error:readError}=await sb.from("nursing_questions").select("*").eq("id",id).single();if(readError){alert(readError.message);return;}const question=prompt("Edit question text:",q.question);if(question===null)return;const explanation=prompt("Edit explanation:",q.explanation||"");if(explanation===null)return;const {error}=await sb.from("nursing_questions").update({question,explanation}).eq("id",id);if(error)alert("Update failed: "+error.message);else{await loadSharedQuestions();await loadAdminQuestions();}}
 async function deleteQuestion(id){if(!currentAdmin||!confirm("Delete this question permanently?"))return;const {error}=await sb.from("nursing_questions").delete().eq("id",id);$("uploadMessage").textContent=error?error.message:"Question deleted.";await loadSharedQuestions();await loadAdminQuestions();}
@@ -171,7 +171,7 @@ $("qYear").innerHTML=Array.from({length:12},(_,i)=>`<option value="${2015+i}">${
 $("adminSignIn").addEventListener("click",async()=>{if(!sb){$("adminMessage").textContent="Connect Supabase first. Follow SUPABASE_SETUP.md.";return;}const {error}=await sb.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});$("adminMessage").textContent=error?error.message:"Signed in.";await checkAdmin();});
 $("adminSignOut").addEventListener("click",async()=>{await sb.auth.signOut();currentAdmin=null;updateAdminUI();});
 $("saveQuestion").addEventListener("click",async()=>{if(!currentAdmin)return;const options=[0,1,2,3].map(i=>$(`opt${i}`).value.trim());if(!$("qText").value.trim()||options.some(x=>!x)){ $("uploadMessage").textContent="Enter the question and all four options.";return;}try{await publishQuestion({year:Number($("qYear").value),subject:$("qSubject").value,topic:"",question:$("qText").value.trim(),options,answer:Number($("qAnswer").value),explanation:$("qExplanation").value.trim(),is_premium:$("qPremium").checked,published:true});$("uploadMessage").textContent="Question published to all students.";["qText","opt0","opt1","opt2","opt3","qExplanation"].forEach(id=>$(id).value="");}catch(e){$("uploadMessage").textContent="Upload failed: "+e.message;}});
-$("adminJson").addEventListener("change",async e=>{const f=e.target.files[0];if(!f||!currentAdmin)return;try{const arr=JSON.parse(await f.text());if(!Array.isArray(arr))throw Error("JSON must be an array.");for(const q of arr){if(!q.question||!Array.isArray(q.options)||q.options.length!==4||!Number.isInteger(Number(q.answer))||Number(q.answer)<0||Number(q.answer)>3||!Number(q.year)||!q.subject)throw Error("Each item needs year, subject, question, four options, and answer index 0–3.");await publishQuestion({year:Number(q.year),subject:String(q.subject),topic:String(q.topic||""),question:String(q.question),options:q.options.map(String),answer:Number(q.answer),explanation:String(q.explanation||""),published:true});}$("uploadMessage").textContent=`Imported ${arr.length} questions.`;}catch(err){$("uploadMessage").textContent="Import failed: "+err.message;}e.target.value="";});
+$("adminJson").addEventListener("change",async e=>{const f=e.target.files[0];if(!f||!currentAdmin)return;try{const arr=JSON.parse(await f.text());if(!Array.isArray(arr))throw Error("JSON must be an array.");for(const q of arr){if(!q.question||!Array.isArray(q.options)||q.options.length!==4||!Number.isInteger(Number(q.answer))||Number(q.answer)<0||Number(q.answer)>3||!Number(q.year)||!q.subject)throw Error("Each item needs year, subject, question, four options, and answer index 0–3.");await publishQuestion({year:Number(q.year),subject:String(q.subject),topic:String(q.topic||""),question:String(q.question),options:q.options.map(String),answer:Number(q.answer),explanation:String(q.explanation||""),is_premium:!!q.is_premium,published:true});}$("uploadMessage").textContent=`Imported ${arr.length} questions.`;}catch(err){$("uploadMessage").textContent="Import failed: "+err.message;}e.target.value="";});
 
 let pendingMockQuestions = [];
 
@@ -483,6 +483,68 @@ async function askNursingTutor(){
 if($("askTutor"))$("askTutor").addEventListener("click",askNursingTutor);
 if($("clearTutor"))$("clearTutor").addEventListener("click",()=>{$("tutorQuestion").value="";$("tutorAnswer").textContent="";$("tutorAnswer").classList.add("hide");$("tutorStatus").textContent="";});
 
+
+async function refreshStudentAccount(){
+ if(!sb)return;
+ const {data:{user}}=await sb.auth.getUser();
+ const logged=!!user;
+ $("studentLoggedOut").classList.toggle("hide",logged);
+ $("studentLoggedIn").classList.toggle("hide",!logged);
+ if(!logged)return;
+ $("studentWelcome").textContent="Signed in as "+(user.email||"student");
+ const {data:profile}=await sb.from("student_profiles").select("premium_expires_at").eq("user_id",user.id).maybeSingle();
+ const active=profile?.premium_expires_at && new Date(profile.premium_expires_at)>new Date();
+ $("premiumStatus").textContent=active?"Premium access active":"Free account";
+ $("premiumExpiry").textContent=active?"Expires: "+new Date(profile.premium_expires_at).toLocaleString():"Premium access begins after payment approval.";
+ const {data:settings}=await sb.from("cbe_payment_settings").select("account_name,phone_number,instructions").eq("id",true).maybeSingle();
+ $("cbePaymentDetails").textContent=settings?.phone_number?"CBE Birr: "+settings.phone_number+" | Account: "+settings.account_name+" | "+(settings.instructions||""):"Admin has not configured CBE Birr details yet.";
+ const {data:requests}=await sb.from("premium_payment_requests").select("plan_days,amount_etb,transaction_reference,status,admin_note").order("created_at",{ascending:false});
+ $("myPaymentRequests").innerHTML=(requests||[]).map(p=>'<div class="question"><b>'+p.plan_days+' days · '+p.amount_etb+' ETB</b><p>'+esc(p.transaction_reference)+' · '+esc(p.status)+'</p><p>'+esc(p.admin_note||"")+'</p></div>').join("")||"No payment requests yet.";
+}
+async function loadCbeAdmin(){
+ if(!currentAdmin)return;
+ const {data:settings}=await sb.from("cbe_payment_settings").select("*").eq("id",true).maybeSingle();
+ if(settings){$("cbeAccountName").value=settings.account_name||"";$("cbePhoneNumber").value=settings.phone_number||"";$("cbeInstructions").value=settings.instructions||"";}
+ const {data,error}=await sb.from("premium_payment_requests").select("id,user_id,plan_days,amount_etb,transaction_reference,status").order("created_at",{ascending:false}).limit(100);
+ if(error){$("adminPaymentRequests").textContent=error.message;return;}
+ $("adminPaymentRequests").innerHTML=(data||[]).map(p=>'<div class="question"><b>'+p.plan_days+' days · '+p.amount_etb+' ETB</b><p>Student account: '+esc(p.user_id)+'</p><p>Reference: '+esc(p.transaction_reference)+' · '+esc(p.status)+'</p>'+(p.status==="pending"?'<button class="btn primary" onclick="reviewStudentPayment(\''+p.id+'\',true)">Approve</button> <button class="btn" onclick="reviewStudentPayment(\''+p.id+'\',false)">Reject</button>':'')+'</div>').join("")||"No payment requests yet.";
+}
+async function reviewStudentPayment(id,approve){
+ if(!currentAdmin)return;
+ const note=prompt(approve?"Optional approval note":"Reason for rejection");
+ if(note===null)return;
+ const {error}=await sb.rpc("admin_review_payment",{p_payment_id:id,p_approve:approve,p_note:note});
+ if(error){alert(error.message);return;}
+ await loadCbeAdmin();
+}
+$("studentRegister").addEventListener("click",async()=>{
+ const full_name=$("studentName").value.trim(),phone_number=$("studentPhone").value.trim(),email=$("studentEmail").value.trim(),password=$("studentPassword").value;
+ const msg=$("studentAuthMessage");
+ if(!full_name||!phone_number||!email||password.length<6){msg.textContent="Enter your name, phone, email and a password of at least 6 characters.";return;}
+ const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name,phone_number}}});
+ msg.textContent=error?error.message:(data.session?"Account created and signed in.":"Account created. Check your email to confirm, then sign in.");
+ if(data.session)await refreshStudentAccount();
+});
+$("studentSignIn").addEventListener("click",async()=>{
+ const {error}=await sb.auth.signInWithPassword({email:$("studentEmail").value.trim(),password:$("studentPassword").value});
+ $("studentAuthMessage").textContent=error?error.message:"Signed in successfully.";
+ if(!error)await refreshStudentAccount();
+});
+$("studentSignOut").addEventListener("click",async()=>{await sb.auth.signOut();await refreshStudentAccount();});
+$("submitPayment").addEventListener("click",async()=>{
+ const {data:{user}}=await sb.auth.getUser(),days=Number($("premiumPlan").value),amount=({7:50,30:100,90:200})[days],transaction_reference=$("paymentReference").value.trim();
+ if(!user){$("paymentMessage").textContent="Please sign in first.";return;}
+ if(!transaction_reference){$("paymentMessage").textContent="Enter the CBE Birr transaction reference.";return;}
+ const {error}=await sb.from("premium_payment_requests").insert({user_id:user.id,plan_days:days,amount_etb:amount,transaction_reference});
+ $("paymentMessage").textContent=error?error.message:"Submitted. Premium access will activate after admin verifies your payment.";
+ if(!error){$("paymentReference").value="";await refreshStudentAccount();}
+});
+$("saveCbeSettings").addEventListener("click",async()=>{
+ if(!currentAdmin)return;
+ const {error}=await sb.from("cbe_payment_settings").upsert({id:true,account_name:$("cbeAccountName").value.trim(),phone_number:$("cbePhoneNumber").value.trim(),instructions:$("cbeInstructions").value.trim(),updated_at:new Date().toISOString()});
+ $("cbeAdminMessage").textContent=error?error.message:"CBE Birr details saved.";
+});
+
 function renderSubjectProgress(){let subjects=["Fundamentals","Medical-Surgical","Maternal Health","Pediatrics","Public Health"];$("subjectProgress").innerHTML=subjects.map(s=>{let qs=questions.filter(q=>q.subject===s),done=qs.filter(q=>progress[q.id]).length,pct=qs.length?Math.round(done/qs.length*100):0;return `<div class="progress-row"><span>${s}</span><div class="bar"><i style="width:${pct}%"></i></div><b>${pct}%</b></div>`}).join("")}
 let mockFinished=false;
 function startMock(){clearInterval(mockTimer);mockSet=[...questions].sort(()=>Math.random()-.5).slice(0,10);mockAnswers={};mockFinished=false;mockSeconds=600;$("mockScore").textContent="—";$("mockCount").textContent="0/"+mockSet.length;drawTimer();$("mockArea").innerHTML=mockSet.length?mockSet.map((q,i)=>`<article class="question" data-mock-id="${esc(q.id)}"><div class="qmeta">Question ${i+1} of ${mockSet.length} · ${esc(q.subject)}</div><h3>${esc(q.question)}</h3>${q.options.map((o,j)=>`<button class="option" onclick="mockAnswer('${q.id}',${j})">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join("")}<div class="explanation hide"></div></article>`).join("")+(mockSet.length?'<div class="answer-actions"><button class="btn primary" id="submitMock" onclick="finishMock()">Submit mock exam</button></div>':''):'<div class="empty">Import questions before starting a mock exam.</div>';if(mockSet.length)mockTimer=setInterval(()=>{mockSeconds--;drawTimer();if(mockSeconds<=0)finishMock()},1000)}
@@ -491,6 +553,7 @@ function mockAnswer(id,i){if(mockFinished||mockAnswers[id]!==undefined)return;mo
 function finishMock(){if(mockFinished||!mockSet.length)return;mockFinished=true;clearInterval(mockTimer);let score=mockSet.filter(q=>mockAnswers[q.id]===Number(q.answer)).length;$("mockScore").textContent=score+"/"+mockSet.length;mockSet.forEach(q=>{let selected=mockAnswers[q.id];if(selected!==undefined)progress[q.id]={correct:selected===Number(q.answer),selected,submitted:true};let card=$("mockArea").querySelector('[data-mock-id="'+CSS.escape(String(q.id))+'"]');if(!card)return;card.querySelectorAll(".option").forEach((b,j)=>{b.disabled=true;if(j===Number(q.answer))b.classList.add("correct");else if(selected===j)b.classList.add("wrong")});let ex=card.querySelector(".explanation");ex.classList.remove("hide");ex.innerHTML=`<b class="${selected===Number(q.answer)?"feedback-good":"feedback-bad"}">${selected===Number(q.answer)?"Correct!":selected===undefined?"Not answered.":"Incorrect."}</b><br><b>Correct answer: ${String.fromCharCode(65+Number(q.answer))}. ${esc(q.options[Number(q.answer)])}</b><br>${esc(q.explanation||"No explanation has been added yet.")}`});$("mockArea").querySelectorAll(".option").forEach(b=>b.disabled=true);let submit=$("submitMock");if(submit){submit.disabled=true;submit.textContent="Exam submitted — review your answers below";}save()}
 $("startMock").addEventListener("click",startMock);$("resetProgress").addEventListener("click",()=>{if(confirm("Reset all progress saved on this device?")){progress={};save();renderStats()}});
 renderYears();renderStats();
+if(sb)sb.auth.onAuthStateChange(()=>setTimeout(()=>refreshStudentAccount(),0));
 if(!sb){$("adminMessage").textContent="Administrator system is not connected yet. Complete the Supabase setup instructions.";} else {checkAdmin();loadSharedQuestions();}
 </script>
 </body></html>
