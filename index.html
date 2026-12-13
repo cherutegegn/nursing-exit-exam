@@ -78,7 +78,33 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
   <div id="adminLoggedIn" class="hide"><p id="adminWelcome" class="muted"></p><div class="toolbar"><button class="btn" id="adminSignOut">Sign out</button></div>
    <h3>Add a question</h3><div class="toolbar"><select id="qYear"></select><select id="qSubject"><option>Fundamentals</option><option>Medical-Surgical</option><option>Maternal Health</option><option>Pediatrics</option><option>Public Health</option><option>Psychiatry</option></select></div>
    <input id="qText" placeholder="Question text" style="width:100%;margin:6px 0;padding:12px"><div class="toolbar" style="display:grid;grid-template-columns:1fr 1fr"><input id="opt0" placeholder="Option A"><input id="opt1" placeholder="Option B"><input id="opt2" placeholder="Option C"><input id="opt3" placeholder="Option D"></div>
-   <div class="toolbar"><select id="qAnswer"><option value="0">Correct answer: A</option><option value="1">Correct answer: B</option><option value="2">Correct answer: C</option><option value="3">Correct answer: D</option></select></div><textarea id="qExplanation" placeholder="Detailed explanation" style="width:100%;min-height:100px;padding:12px;background:#091e16;color:white;border:1px solid #29483c;border-radius:10px"></textarea><div class="toolbar"><button class="btn primary" id="saveQuestion">Publish question</button><button class="btn" onclick="document.getElementById('adminJson').click()">Bulk import JSON</button><input class="hide" type="file" id="adminJson" accept=".json,application/json"></div><p class="muted" id="uploadMessage"></p><h3>Published questions</h3><div id="adminQuestionList"></div>
+   <div class="toolbar"><select id="qAnswer"><option value="0">Correct answer: A</option><option value="1">Correct answer: B</option><option value="2">Correct answer: C</option><option value="3">Correct answer: D</option></select></div><textarea id="qExplanation" placeholder="Detailed explanation" style="width:100%;min-height:100px;padding:12px;background:#091e16;color:white;border:1px solid #29483c;border-radius:10px"></textarea><div class="toolbar"><button class="btn primary" id="saveQuestion">Publish question</button><button class="btn" onclick="document.getElementById('adminJson').click()">Bulk import JSON</button><input class="hide" type="file" id="adminJson" accept=".json,application/json"></div><p class="muted" id="uploadMessage"></p><h3>Published questions</h3><div id="adminQuestionList"></div><hr style="margin:30px 0;border-color:#29483c">
+<h3>📚 Practice Exam Management</h3>
+<p class="muted">Upload complete mock exams separately.</p>
+
+<input id="mockTitle" placeholder="Mock Exam 1"
+style="width:100%;padding:12px;margin:8px 0">
+
+<input id="mockDescription" placeholder="Exam description"
+style="width:100%;padding:12px;margin:8px 0">
+
+<label>Duration in minutes</label>
+<input id="mockDuration" type="number" value="120" min="1"
+style="width:100%;padding:12px;margin:8px 0">
+
+<label>Upload exam JSON</label>
+<input id="mockJsonFile" type="file" accept=".json,application/json">
+
+<div class="toolbar">
+<button class="btn" id="previewMockUpload">Preview exam</button>
+<button class="btn primary" id="publishMockUpload">Publish exam</button>
+</div>
+
+<p id="mockUploadMessage" class="muted"></p>
+<div id="mockUploadPreview"></div>
+
+<h3>Uploaded Practice Exams</h3>
+<div id="adminMockList"></div>
   </div>
  </div>
 </section>
