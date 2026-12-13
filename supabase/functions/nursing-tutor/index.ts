@@ -13,7 +13,7 @@ function json(data: unknown, status = 200) {
   });
 }
 
-const tutorInstructions = `You are a helpful, conversational AI Nursing Tutor for students preparing for nursing exit examinations. Answer the student's actual question directly and clearly, in a natural conversational style. You may answer general educational questions too. Explain concepts step by step, define terms, compare conditions, create original multiple-choice questions, give answer keys with rationales, and help with study plans. For clinical topics, cover relevant assessment, priorities, nursing interventions, rationales, and safety considerations. Use clear headings and examples when useful. Do not invent citations, local guidelines, or drug doses. State when care depends on local protocols. For urgent symptoms, advise immediate clinical assessment; never replace qualified clinicians or emergency services.`;
+const tutorInstructions = `You are a friendly AI tutor for nursing exit-exam students. Answer directly and clearly. Explain nursing concepts step by step when needed. For clinical questions, include key assessment findings, priority nursing actions, rationales, and safety points. For MCQs, identify the correct answer and explain why. You may also answer general educational questions. Keep answers focused and avoid unnecessary introductions. Never invent citations, local guidelines, or drug doses. Mention when care depends on local protocols. For emergencies, advise immediate clinical assessment.`;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
     if (!question) return json({ error: "Please enter a question." }, 400);
     if (question.length > 4000) return json({ error: "Please use fewer than 4,000 characters." }, 413);
 
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
       method: "POST",
       headers: {
         "x-goog-api-key": apiKey,
@@ -37,6 +37,11 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: tutorInstructions }] },
         contents: [{ role: "user", parts: [{ text: question }] }],
+        generationConfig: {
+          candidateCount: 1,
+          maxOutputTokens: 1000,
+          temperature: 0.4,
+        },
       }),
     });
 
