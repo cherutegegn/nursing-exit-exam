@@ -144,7 +144,7 @@ const demoQuestions=[
 const SUPABASE_URL = "https://cbegtyjeecnuvygjdeba.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_dFr_fp2FiWX-Ht_ArDjKRA_7MdGeoCu";
 const sbReady = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("YOUR_") && !SUPABASE_ANON_KEY.includes("YOUR_");
-const sb = sbReady ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const sb = (sbReady && window.supabase && typeof window.supabase.createClient === "function") ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 let currentAdmin = null;
 async function loadSharedQuestions(){ if(!sb)return; const {data,error}=await sb.from("nursing_questions").select("id,year,subject,topic,question,options,answer,explanation,published,is_premium").eq("published",true).order("year").order("created_at"); if(error){console.error(error);$("questionList").innerHTML="Could not load the online question bank: "+esc(error.message);return;} questions=[...demoQuestions.map(q=>({...q,demo:true})),...(data||[])]; renderYears();renderQuestions();renderStats(); }
 async function checkAdmin(){ if(!sb)return; const {data:{session}}=await sb.auth.getSession(); currentAdmin=session?.user||null; if(currentAdmin){const {data,error}=await sb.from("admin_users").select("user_id").eq("user_id",currentAdmin.id).maybeSingle(); if(error||!data)currentAdmin=null;} updateAdminUI(); }
@@ -153,7 +153,7 @@ async function loadAdminQuestions(){if(!currentAdmin)return;const {data,error}=a
 async function editQuestion(id){if(!currentAdmin)return;const {data:q,error:readError}=await sb.from("nursing_questions").select("*").eq("id",id).single();if(readError){alert(readError.message);return;}const question=prompt("Edit question text:",q.question);if(question===null)return;const explanation=prompt("Edit explanation:",q.explanation||"");if(explanation===null)return;const {error}=await sb.from("nursing_questions").update({question,explanation}).eq("id",id);if(error)alert("Update failed: "+error.message);else{await loadSharedQuestions();await loadAdminQuestions();}}
 async function deleteQuestion(id){if(!currentAdmin||!confirm("Delete this question permanently?"))return;const {error}=await sb.from("nursing_questions").delete().eq("id",id);$("uploadMessage").textContent=error?error.message:"Question deleted.";await loadSharedQuestions();await loadAdminQuestions();}
 async function publishQuestion(q){const {error}=await sb.from("nursing_questions").insert(q);if(error)throw error;await loadSharedQuestions();await loadAdminQuestions();}
-let questions=[...demoQuestions], progress=JSON.parse(localStorage.getItem("neh-progress")||"{}"), mockTimer=null, mockSeconds=600, mockSet=[], mockAnswers={};
+let questions=[...demoQuestions], progress=(()=>{try{return JSON.parse(localStorage.getItem("neh-progress")||"{}")||{};}catch(e){console.warn("Saved progress could not be read:",e);return {};}})(), mockTimer=null, mockSeconds=600, mockSet=[], mockAnswers={};
 const $=id=>document.getElementById(id);
 function save(){localStorage.setItem("neh-progress",JSON.stringify(progress));renderStats()}
 function answeredIds(){return Object.keys(progress)}
