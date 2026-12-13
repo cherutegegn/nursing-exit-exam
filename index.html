@@ -153,7 +153,134 @@ $("adminSignOut").addEventListener("click",async()=>{await sb.auth.signOut();cur
 $("saveQuestion").addEventListener("click",async()=>{if(!currentAdmin)return;const options=[0,1,2,3].map(i=>$(`opt${i}`).value.trim());if(!$("qText").value.trim()||options.some(x=>!x)){ $("uploadMessage").textContent="Enter the question and all four options.";return;}try{await publishQuestion({year:Number($("qYear").value),subject:$("qSubject").value,topic:"",question:$("qText").value.trim(),options,answer:Number($("qAnswer").value),explanation:$("qExplanation").value.trim(),published:true});$("uploadMessage").textContent="Question published to all students.";["qText","opt0","opt1","opt2","opt3","qExplanation"].forEach(id=>$(id).value="");}catch(e){$("uploadMessage").textContent="Upload failed: "+e.message;}});
 $("adminJson").addEventListener("change",async e=>{const f=e.target.files[0];if(!f||!currentAdmin)return;try{const arr=JSON.parse(await f.text());if(!Array.isArray(arr))throw Error("JSON must be an array.");for(const q of arr){if(!q.question||!Array.isArray(q.options)||q.options.length!==4||!Number.isInteger(Number(q.answer))||Number(q.answer)<0||Number(q.answer)>3||!Number(q.year)||!q.subject)throw Error("Each item needs year, subject, question, four options, and answer index 0–3.");await publishQuestion({year:Number(q.year),subject:String(q.subject),topic:String(q.topic||""),question:String(q.question),options:q.options.map(String),answer:Number(q.answer),explanation:String(q.explanation||""),published:true});}$("uploadMessage").textContent=`Imported ${arr.length} questions.`;}catch(err){$("uploadMessage").textContent="Import failed: "+err.message;}e.target.value="";});
 
-function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+let pendingMockQuestions = [];
+
+$("previewMockUpload").addEventListener("click", async () => {
+  const file = $("mockJsonFile").files[0];
+  const message = $("mockUploadMessage");
+  const preview = $("mockUploadPreview");
+
+  try {
+    if (!file) throw Error("Please choose an exam JSON file.");
+
+    const parsed = JSON.parse(await file.text());
+    const arr = Array.isArray(parsed) ? parsed : parsed.questions;
+
+    if (!Array.isArray(arr) || arr.length === 0) {
+      throw Error("JSON must contain a non-empty questions array.");
+    }
+
+    arr.forEach((q, i) => {
+      if (!q.question || !Array.isArray(q.options) ||
+          q.options.length !== 4 ||
+          !Number.isInteger(Number(q.answer)) ||
+          Number(q.answer) < 0 || Number(q.answer) > 3) {
+        throw Error("Question " + (i + 1) +
+          " must have a question, four options, and answer index 0–3.");
+      }
+    });
+
+    pendingMockQuestions = arr;
+    message.textContent = "Exam checked successfully!";
+    preview.innerHTML = `<p><b>${arr.length} questions found.</b></p>` +
+      arr.slice(0, 3).map((q, i) =>
+        `<div class="question"><b>Question ${i + 1}</b>
+        <p>${esc(q.question)}</p>
+        <p class="muted">Correct answer: ${String.fromCharCode(65 + Number(q.answer))}</p></div>`
+      ).join("") +
+      (arr.length > 3 ? `<p class="muted">And ${arr.length - 3} more questions.</p>` : "");
+
+  } catch (e) {
+    pendingMockQuestions = [];
+    message.textContent = "Preview failed: " + e.message;
+    preview.innerHTML = "";
+  }
+});
+
+$("publishMockUpload").addEventListener("click", async () => {
+  const message = $("mockUploadMessage");
+
+  try {
+    if (!currentAdmin) throw Error("Please sign in as administrator.");
+    if (!pendingMockQuestions.length) throw Error("Preview a valid JSON file first.");
+
+    const title = $("mockTitle").value.trim();
+    const duration = Number($("mockDuration").value);
+
+    if (!title) throw Error("Enter the exam title.");
+    if (!Number.isInteger(duration) || duration < 1) {
+      throw Error("Enter a valid duration in minutes.");
+    }
+
+    const { error } = await sb.from("nursing_mock_exams").insert({
+      title,
+      description: $("mockDescription").value.trim(),
+      duration_minutes: duration,
+      questions: pendingMockQuestions,
+      published: true
+    });
+
+    if (error) throw error;
+
+    message.textContent = "Practice exam published successfully!";
+    $("mockTitle").value = "";
+    $("mockDescription").value = "";
+    $("mockJsonFile").value = "";
+    $("mockUploadPreview").innerHTML = "";
+    pendingMockQuestions = [];
+    await loadAdminMockExams();
+
+  } catch (e) {
+    message.textContent = "Publish failed: " + e.message;
+  }
+});
+
+async function loadAdminMockExams() {
+  if (!currentAdmin) return;
+
+  const { data, error } = await sb
+    .from("nursing_mock_exams")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    $("adminMockList").textContent = error.message;
+    return;
+  }
+
+  $("adminMockList").innerHTML = (data || []).map(exam =>
+    `<div class="question">
+      <b>${esc(exam.title)}</b>
+      <p class="muted">${exam.duration_minutes} minutes · ${exam.questions.length} questions · ${exam.published ? "Published" : "Unpublished"}</p>
+      <button class="btn" onclick="toggleMockExam(${exam.id},${!exam.published})">${exam.published ? "Unpublish" : "Publish"}</button>
+      <button class="btn" onclick="deleteMockExam(${exam.id})">Delete</button>
+    </div>`
+  ).join("") || "No practice exams uploaded yet.";
+}
+
+async function toggleMockExam(id, publish) {
+  if (!currentAdmin) return;
+
+  const { error } = await sb
+    .from("nursing_mock_exams")
+    .update({ published: publish })
+    .eq("id", id);
+
+  if (error) alert(error.message);
+  else await loadAdminMockExams();
+}
+
+async function deleteMockExam(id) {
+  if (!currentAdmin || !confirm("Delete this practice exam?")) return;
+
+  const { error } = await sb
+    .from("nursing_mock_exams")
+    .delete()
+    .eq("id", id);
+
+  if (error) alert(error.message);
+  else await loadAdminMockExams();
+}function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderSubjectProgress(){let subjects=["Fundamentals","Medical-Surgical","Maternal Health","Pediatrics","Public Health"];$("subjectProgress").innerHTML=subjects.map(s=>{let qs=questions.filter(q=>q.subject===s),done=qs.filter(q=>progress[q.id]).length,pct=qs.length?Math.round(done/qs.length*100):0;return `<div class="progress-row"><span>${s}</span><div class="bar"><i style="width:${pct}%"></i></div><b>${pct}%</b></div>`}).join("")}
 let mockFinished=false;
 function startMock(){clearInterval(mockTimer);mockSet=[...questions].sort(()=>Math.random()-.5).slice(0,10);mockAnswers={};mockFinished=false;mockSeconds=600;$("mockScore").textContent="—";$("mockCount").textContent="0/"+mockSet.length;drawTimer();$("mockArea").innerHTML=mockSet.length?mockSet.map((q,i)=>`<article class="question" data-mock-id="${esc(q.id)}"><div class="qmeta">Question ${i+1} of ${mockSet.length} · ${esc(q.subject)}</div><h3>${esc(q.question)}</h3>${q.options.map((o,j)=>`<button class="option" onclick="mockAnswer('${q.id}',${j})">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join("")}<div class="explanation hide"></div></article>`).join("")+(mockSet.length?'<div class="answer-actions"><button class="btn primary" id="submitMock" onclick="finishMock()">Submit mock exam</button></div>':''):'<div class="empty">Import questions before starting a mock exam.</div>';if(mockSet.length)mockTimer=setInterval(()=>{mockSeconds--;drawTimer();if(mockSeconds<=0)finishMock()},1000)}
