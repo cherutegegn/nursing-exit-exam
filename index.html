@@ -418,16 +418,21 @@ async function askNursingTutor(){
  try{
   const {data,error}=await sb.functions.invoke("nursing-tutor",{body:{question}});
   if(error)throw error;
-  if(!data||!data.answer)throw Error(data?.error||"No answer was returned. Please try again.");
+  if(data && data.error)throw Error(data.error);
+  if(!data||!data.answer)throw Error("The tutor service returned no answer. Please try again.");
   answer.textContent=data.answer;answer.classList.remove("hide");status.textContent="Answer generated. Check important clinical details against your course materials and local protocols.";
  }catch(e){
   let detail=e.message||"Please try again.";
   try{
    if(e.context && typeof e.context.clone==="function"){
     const response=e.context.clone();
-    const payload=await response.json();
-    if(payload && payload.error) detail=payload.error;
-    else if(payload && payload.message) detail=payload.message;
+    const raw=await response.text();
+    if(raw){
+     try{
+      const payload=JSON.parse(raw);
+      detail=payload.error||payload.message||raw;
+     }catch(_){detail=raw;}
+    }
    }
   }catch(_){}
   status.textContent="Tutor could not respond: "+detail;
