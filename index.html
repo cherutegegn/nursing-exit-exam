@@ -79,9 +79,7 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
  <div class="panel"><div class="eyebrow">Restricted access</div><h2>Administrator dashboard</h2><p class="muted">Only the authorized administrator account can manage the shared question bank.</p>
   <div id="adminLoggedOut"><label>Email <input id="adminEmail" type="email" autocomplete="username" placeholder="Administrator email"></label><label>Password <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Password"></label><div class="toolbar"><button class="btn primary" id="adminSignIn">Sign in</button></div><p class="muted" id="adminMessage" role="status"></p></div>
   <div id="adminLoggedIn" class="hide"><p id="adminWelcome" class="muted"></p><div class="toolbar"><button class="btn" id="adminSignOut">Sign out</button></div>
-   <h3>Add a question</h3><div class="toolbar"><select id="qYear"></select><select id="qSubject"><option>Fundamentals</option><option>Medical-Surgical</option><option>Maternal Health</option><option>Pediatrics</option><option>Public Health</option><option>Psychiatry</option></select></div>
-   <input id="qText" placeholder="Question text" style="width:100%;margin:6px 0;padding:12px"><div class="toolbar" style="display:grid;grid-template-columns:1fr 1fr"><input id="opt0" placeholder="Option A"><input id="opt1" placeholder="Option B"><input id="opt2" placeholder="Option C"><input id="opt3" placeholder="Option D"></div>
-   <div class="toolbar"><select id="qAnswer"><option value="0">Correct answer: A</option><option value="1">Correct answer: B</option><option value="2">Correct answer: C</option><option value="3">Correct answer: D</option></select></div><textarea id="qExplanation" placeholder="Detailed explanation" style="width:100%;min-height:100px;padding:12px;background:#091e16;color:white;border:1px solid #29483c;border-radius:10px"></textarea><div class="toolbar"><button class="btn primary" id="saveQuestion">Publish question</button><button class="btn" onclick="document.getElementById('adminJson').click()">Bulk import JSON</button><input class="hide" type="file" id="adminJson" accept=".json,application/json"></div><p class="muted" id="uploadMessage"></p><h3>Published questions</h3><div id="adminQuestionList"></div><hr style="margin:30px 0;border-color:#29483c">
+<hr style="margin:30px 0;border-color:#29483c">
 <h3>📚 Practice Exam Management</h3>
 <p class="muted">Upload complete mock exams separately.</p>
 
@@ -108,6 +106,9 @@ style="width:100%;padding:12px;margin:8px 0">
 
 <h3>Uploaded Practice Exams</h3>
 <div id="adminMockList"></div>
+   <h3>Add a question</h3><div class="toolbar"><select id="qYear"></select><select id="qSubject"><option>Fundamentals</option><option>Medical-Surgical</option><option>Maternal Health</option><option>Pediatrics</option><option>Public Health</option><option>Psychiatry</option></select></div>
+   <input id="qText" placeholder="Question text" style="width:100%;margin:6px 0;padding:12px"><div class="toolbar" style="display:grid;grid-template-columns:1fr 1fr"><input id="opt0" placeholder="Option A"><input id="opt1" placeholder="Option B"><input id="opt2" placeholder="Option C"><input id="opt3" placeholder="Option D"></div>
+   <div class="toolbar"><select id="qAnswer"><option value="0">Correct answer: A</option><option value="1">Correct answer: B</option><option value="2">Correct answer: C</option><option value="3">Correct answer: D</option></select></div><textarea id="qExplanation" placeholder="Detailed explanation" style="width:100%;min-height:100px;padding:12px;background:#091e16;color:white;border:1px solid #29483c;border-radius:10px"></textarea><div class="toolbar"><button class="btn primary" id="saveQuestion">Publish question</button><button class="btn" onclick="document.getElementById('adminJson').click()">Bulk import JSON</button><input class="hide" type="file" id="adminJson" accept=".json,application/json"></div><p class="muted" id="uploadMessage"></p><h3>Published questions</h3><div id="adminQuestionList"></div>
   </div>
  </div>
 </section>
