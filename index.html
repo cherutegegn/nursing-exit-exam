@@ -37,7 +37,7 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
 <header><div class="shell top">
  <div class="brand"><div class="brand-mark">N</div><div><h1>Nursing Exit Exam Preparations</h1><small>Learn · Practice · Succeed</small></div></div>
  <nav aria-label="Main navigation">
-  <button class="active" data-page="home">Home</button><button data-page="practice">Practice</button><button data-page="mock">Mock exam</button><button data-page="progress">Progress</button><button data-page="admin" id="adminNav">Admin login</button>
+  <button class="active" data-page="home">Home</button><button data-page="practice">Practice</button><button data-page="tutor">AI Tutor</button><button data-page="mock">Mock exam</button><button data-page="progress">Progress</button><button data-page="admin" id="adminNav">Admin login</button>
  </nav>
 </div></header>
 <main class="shell">
@@ -64,6 +64,16 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
   <div class="toolbar"><select id="yearFilter"><option value="all">All years</option></select><select id="subjectFilter"><option value="all">All subjects</option><option>Fundamentals</option><option>Medical-Surgical</option><option>Maternal Health</option><option>Pediatrics</option><option>Public Health</option></select><input id="searchBox" placeholder="Search questions…"></div>
   <div id="questionList"></div>
   <p class="muted" style="font-size:12px">Questions are read from the shared online question bank. Only the administrator can add or change them.</p>
+ </div>
+</section>
+
+<section id="tutor" class="page hide">
+ <div class="panel"><div class="eyebrow">AI-powered learning assistant</div><h2>🩺 AI Nursing Tutor</h2>
+ <p class="muted">Ask nursing questions, request simple explanations, or practise clinical scenarios. Always verify clinical decisions with your instructors and current local guidelines.</p>
+ <label for="tutorQuestion">What would you like to learn?</label>
+ <textarea id="tutorQuestion" placeholder="Example: Explain the difference between pre-eclampsia and eclampsia..." style="width:100%;min-height:130px;padding:14px;margin:10px 0;background:#091e16;color:white;border:1px solid #29483c;border-radius:10px"></textarea>
+ <div class="toolbar"><button class="btn primary" id="askTutor">Ask Nursing Tutor</button><button class="btn" id="clearTutor">Clear</button></div>
+ <p id="tutorStatus" class="muted" role="status"></p><div id="tutorAnswer" class="explanation hide" style="white-space:pre-wrap"></div>
  </div>
 </section>
 <section id="mock" class="page hide">
@@ -329,7 +339,7 @@ function startPublishedExam(id) {
 function drawPublishedExam() {
   const exam = studentExamState.exam;
 
-  $("studentExamRunner").innerHTML =
+  $("studentMockRunner").innerHTML =
     `<div class="question">
       <h3>${esc(exam.title)}</h3>
       <p>Time remaining: <b id="publishedTimer">${Math.floor(studentExamState.seconds / 60)}:${String(studentExamState.seconds % 60).padStart(2, "0")}</b></p>
@@ -398,6 +408,24 @@ async function deleteMockExam(id) {
   if (error) alert(error.message);
   else await loadAdminMockExams();
 }function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+async function askNursingTutor(){
+ const question=$("tutorQuestion").value.trim();
+ const status=$("tutorStatus"), answer=$("tutorAnswer"), button=$("askTutor");
+ if(!question){status.textContent="Please enter a question first.";return;}
+ if(question.length>4000){status.textContent="Please keep your question under 4,000 characters.";return;}
+ button.disabled=true;button.textContent="Thinking…";status.textContent="The Nursing Tutor is preparing your answer…";answer.classList.add("hide");answer.textContent="";
+ try{
+  const {data,error}=await sb.functions.invoke("nursing-tutor",{body:{question}});
+  if(error)throw error;
+  if(!data||!data.answer)throw Error(data?.error||"No answer was returned. Please try again.");
+  answer.textContent=data.answer;answer.classList.remove("hide");status.textContent="Answer generated. Check important clinical details against your course materials and local protocols.";
+ }catch(e){status.textContent="Tutor could not respond: "+(e.message||"Please try again.");}
+ finally{button.disabled=false;button.textContent="Ask Nursing Tutor";}
+}
+if($("askTutor"))$("askTutor").addEventListener("click",askNursingTutor);
+if($("clearTutor"))$("clearTutor").addEventListener("click",()=>{$("tutorQuestion").value="";$("tutorAnswer").textContent="";$("tutorAnswer").classList.add("hide");$("tutorStatus").textContent="";});
+
 function renderSubjectProgress(){let subjects=["Fundamentals","Medical-Surgical","Maternal Health","Pediatrics","Public Health"];$("subjectProgress").innerHTML=subjects.map(s=>{let qs=questions.filter(q=>q.subject===s),done=qs.filter(q=>progress[q.id]).length,pct=qs.length?Math.round(done/qs.length*100):0;return `<div class="progress-row"><span>${s}</span><div class="bar"><i style="width:${pct}%"></i></div><b>${pct}%</b></div>`}).join("")}
 let mockFinished=false;
 function startMock(){clearInterval(mockTimer);mockSet=[...questions].sort(()=>Math.random()-.5).slice(0,10);mockAnswers={};mockFinished=false;mockSeconds=600;$("mockScore").textContent="—";$("mockCount").textContent="0/"+mockSet.length;drawTimer();$("mockArea").innerHTML=mockSet.length?mockSet.map((q,i)=>`<article class="question" data-mock-id="${esc(q.id)}"><div class="qmeta">Question ${i+1} of ${mockSet.length} · ${esc(q.subject)}</div><h3>${esc(q.question)}</h3>${q.options.map((o,j)=>`<button class="option" onclick="mockAnswer('${q.id}',${j})">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join("")}<div class="explanation hide"></div></article>`).join("")+(mockSet.length?'<div class="answer-actions"><button class="btn primary" id="submitMock" onclick="finishMock()">Submit mock exam</button></div>':''):'<div class="empty">Import questions before starting a mock exam.</div>';if(mockSet.length)mockTimer=setInterval(()=>{mockSeconds--;drawTimer();if(mockSeconds<=0)finishMock()},1000)}
