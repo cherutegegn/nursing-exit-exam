@@ -205,14 +205,15 @@ begin
 end $$;
 
 create policy "Students read only entitled nursing questions"
-  on public.nursing_questions for select to anon, authenticated
+  on public.nursing_questions for select to authenticated
   using (
     public.is_admin()
     or (published = true and public.has_active_premium_access())
     or (published = true and coalesce(is_premium, false) = false and year::text in ('2015','2017'))
   );
 
-grant select on public.nursing_questions to anon, authenticated;
+revoke all on public.nursing_questions from anon;
+grant select on public.nursing_questions to authenticated;
 
 -- Preserve admin question-bank management after replacing broad read policies.
 create policy "Admins manage nursing questions"
@@ -241,14 +242,15 @@ begin
 end $$;
 
 create policy "Students read only entitled published mock exams"
-  on public.nursing_mock_exams for select to anon, authenticated
+  on public.nursing_mock_exams for select to authenticated
   using (
     public.is_admin()
     or (published = true and is_premium = false)
     or (published = true and public.has_active_premium_access())
   );
 
-grant select on public.nursing_mock_exams to anon, authenticated;
+revoke all on public.nursing_mock_exams from anon;
+grant select on public.nursing_mock_exams to authenticated;
 
 -- Preserve admin upload, publish, and delete access to mock exams.
 create policy "Admins manage nursing mock exams"
