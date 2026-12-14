@@ -173,8 +173,9 @@ function renderYears(){
   let catalogRows=questionCatalog.filter(x=>String(x.year)===y);
   let categoryHasPremium=catalogRows.some(x=>x.is_locked===true);
   let locked=!studentHasPremiumAccess&&!currentAdmin&&(!freeYear||categoryHasPremium);
-  let label=freeYear?'Free category · Available':(locked?'Premium category · Unlock required':'Premium category · Available');
-  return '<div class="year-card" onclick="filterYear('+Number(y)+')"><strong>'+esc(y)+(locked?' 🔒':'')+'</strong><small>'+count+' uploaded questions · '+label+'</small><div class="bar"><i style="width:'+(count?100:0)+'%"></i></div></div>';
+  let label=freeYear&&!categoryHasPremium?'Free category · Available':(locked?'🔒 PREMIUM · Unlock required':'🔒 PREMIUM category · Available');
+  let lockMark=(!freeYear||categoryHasPremium)?' <span aria-label="Premium locked">🔒</span>':'';
+  return '<div class="year-card" onclick="filterYear('+Number(y)+')"><strong>'+esc(y)+lockMark+'</strong><small>'+count+' uploaded questions · '+label+'</small><div class="bar"><i style="width:'+(count?100:0)+'%"></i></div></div>';
  }).join("")||'<div class="empty">No published question categories yet.</div>';
  $("yearGrid").innerHTML=makeCards();
  $("practiceYearGrid").innerHTML=makeCards();
