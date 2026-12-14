@@ -149,7 +149,7 @@ const sb = (sbReady && window.supabase && typeof window.supabase.createClient ==
 let currentAdmin = null;
 let studentHasPremiumAccess = false;
 let questionCatalog=[];
-async function loadSharedQuestions(){ if(!sb)return; let questionQuery=sb.from("nursing_questions").select("id,year,subject,topic,question,options,answer,explanation,published,is_premium").eq("published",true).order("year").order("created_at"); if(!studentHasPremiumAccess&&!currentAdmin) questionQuery=questionQuery.in("year",[2015,2017]); const [q,cat]=await Promise.all([questionQuery,sb.rpc("get_question_catalog")]); questionCatalog=cat.error?[]:(cat.data||[]); questions=q.error?[]:(q.data||[]); if(!studentHasPremiumAccess&&!currentAdmin) questions=questions.filter(item=>["2015","2017"].includes(String(item.year).trim())); renderYears(); renderQuestions(); renderStats(); if(q.error){console.error("Question bank load failed:",q.error);$("questionList").insertAdjacentHTML("afterbegin",'<p class="muted">Question content could not load: '+esc(q.error.message)+'</p>');} if(cat.error){console.error("Question category catalog failed:",cat.error);if(!questionCatalog.length&& !questions.length){$("yearGrid").innerHTML='<div class="empty">Question categories could not load: '+esc(cat.error.message)+'</div>';}} }
+async function loadSharedQuestions(){ if(!sb)return; let questionQuery=sb.from("nursing_questions").select("id,year,subject,topic,question,options,answer,explanation,published,is_premium").eq("published",true).order("year").order("created_at"); if(!studentHasPremiumAccess&&!currentAdmin) questionQuery=questionQuery.in("year",[2015,2017]).eq("is_premium",false); const [q,cat]=await Promise.all([questionQuery,sb.rpc("get_question_catalog")]); questionCatalog=cat.error?[]:(cat.data||[]); questions=q.error?[]:(q.data||[]); if(!studentHasPremiumAccess&&!currentAdmin) questions=questions.filter(item=>["2015","2017"].includes(String(item.year).trim())); renderYears(); renderQuestions(); renderStats(); if(q.error){console.error("Question bank load failed:",q.error);$("questionList").insertAdjacentHTML("afterbegin",'<p class="muted">Question content could not load: '+esc(q.error.message)+'</p>');} if(cat.error){console.error("Question category catalog failed:",cat.error);if(!questionCatalog.length&& !questions.length){$("yearGrid").innerHTML='<div class="empty">Question categories could not load: '+esc(cat.error.message)+'</div>';}} }
 async function checkAdmin(){ if(!sb)return; const {data:{session}}=await sb.auth.getSession(); currentAdmin=session?.user||null; if(currentAdmin){const {data,error}=await sb.from("admin_users").select("user_id").eq("user_id",currentAdmin.id).maybeSingle(); if(error||!data)currentAdmin=null;} updateAdminUI(); }
 function updateAdminUI(){ const ok=!!currentAdmin; $("adminLoggedOut").classList.toggle("hide",ok);$("adminLoggedIn").classList.toggle("hide",!ok);$("adminNav").textContent=ok?"Admin":"Admin login"; if(ok){$("adminWelcome").textContent="Signed in as "+currentAdmin.email;loadAdminQuestions();loadAdminMockExams();loadAdminMockResults();loadCbeAdmin();} }
 async function loadAdminQuestions(){if(!currentAdmin)return;const {data,error}=await sb.from("nursing_questions").select("id,year,subject,topic,question,is_premium").order("year").order("created_at",{ascending:false});$("adminQuestionList").innerHTML=error?"Could not load questions.":(data||[]).map(q=>`<div class="question"><b>${q.year} · ${esc(q.subject)} · ${q.is_premium ? "PREMIUM" : "FREE"}</b><p>${esc(q.question)}</p><button class="btn" onclick="editQuestion('${q.id}')">Edit</button> <button class="btn" onclick="deleteQuestion('${q.id}')">Delete</button></div>`).join("")||"No uploaded questions yet.";}
@@ -170,7 +170,9 @@ function renderYears(){
   let rows=questionCatalog.filter(x=>String(x.year)===y),count=rows.reduce((n,x)=>n+Number(x.question_count||0),0);
   if(!count)count=questions.filter(q=>String(q.year)===y).length;
   let freeYear=[2015,2017].includes(Number(y));
-  let locked=!studentHasPremiumAccess&&!currentAdmin&&!freeYear;
+  let catalogRows=questionCatalog.filter(x=>String(x.year)===y);
+  let categoryHasPremium=catalogRows.some(x=>x.is_locked===true);
+  let locked=!studentHasPremiumAccess&&!currentAdmin&&(!freeYear||categoryHasPremium);
   let label=freeYear?'Free category · Available':(locked?'Premium category · Unlock required':'Premium category · Available');
   return '<div class="year-card" onclick="filterYear('+Number(y)+')"><strong>'+esc(y)+(locked?' 🔒':'')+'</strong><small>'+count+' uploaded questions · '+label+'</small><div class="bar"><i style="width:'+(count?100:0)+'%"></i></div></div>';
  }).join("")||'<div class="empty">No published question categories yet.</div>';
@@ -182,7 +184,8 @@ function renderYears(){
 }
 function filterYear(y){
  const freeYear=[2015,2017].includes(Number(y));
- if(!studentHasPremiumAccess&&!currentAdmin&&!freeYear){alert("This category is for premium students. Please subscribe to unlock it.");showPage("account");return;}
+ const categoryHasPremium=questionCatalog.some(x=>String(x.year)===String(y)&&x.is_locked===true);
+ if(!studentHasPremiumAccess&&!currentAdmin&&(!freeYear||categoryHasPremium)){alert("This category is for premium students. Please subscribe to unlock it.");showPage("account");return;}
  showPage("practice");
  $("practiceQuestionArea").classList.remove("hide");
  $("practiceCategoryTitle").textContent=String(y)+" Question Category";
@@ -198,7 +201,7 @@ function backToPracticeCategories(){
 let practiceSelections={};
 function renderQuestions(){
  let year=$("yearFilter").value,subject=$("subjectFilter").value,term=$("searchBox").value.toLowerCase();
- let list=questions.filter(q=>(studentHasPremiumAccess||currentAdmin||[2015,2017].includes(Number(q.year)))&&(year==="all"||String(q.year)===year)&&(subject==="all"||q.subject===subject)&&(q.question.toLowerCase().includes(term)||q.subject.toLowerCase().includes(term)));
+ let list=questions.filter(q=>(studentHasPremiumAccess||currentAdmin||([2015,2017].includes(Number(q.year))&&!q.is_premium))&&(year==="all"||String(q.year)===year)&&(subject==="all"||q.subject===subject)&&(q.question.toLowerCase().includes(term)||q.subject.toLowerCase().includes(term)));
  let locked=!studentHasPremiumAccess?questionCatalog.filter(x=>x.is_locked&&(year==="all"||String(x.year)===year)&&(subject==="all"||x.subject===subject)&&(!term||String(x.subject).toLowerCase().includes(term)||String(x.year).includes(term))):[];
  let html=locked.map(x=>'<article class="question"><div class="qmeta">'+esc(x.year)+' · '+esc(x.subject)+'</div><h3>🔒 Premium questions</h3><p>'+Number(x.question_count||0)+' uploaded questions in this category.</p><p class="muted">Subscribe to unlock the questions, answer choices and explanations.</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></article>').join("");
  html+=list.map(q=>{
