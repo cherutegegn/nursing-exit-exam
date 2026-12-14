@@ -161,6 +161,7 @@ const $=id=>document.getElementById(id);
 function save(){localStorage.setItem("neh-progress",JSON.stringify(progress));renderStats()}
 function answeredIds(){return Object.keys(progress)}
 function renderStats(){let ids=answeredIds(),correct=ids.filter(id=>progress[id].correct).length; $("totalStat").textContent=questions.length;$("answeredStat").textContent=ids.length;$("accuracyStat").textContent=(ids.length?Math.round(correct/ids.length*100):0)+"%";$("pAnswered").textContent=ids.length;$("pCorrect").textContent=correct;$("pAccuracy").textContent=(ids.length?Math.round(correct/ids.length*100):0)+"%";$("pRemaining").textContent=Math.max(0,questions.length-ids.length);renderSubjectProgress()}
+async function requireStudentAccount(){if(currentAdmin)return true;if(!sb){alert("Student accounts are not connected yet.");return false;}const {data:{user}}=await sb.auth.getUser();if(user)return true;alert("Please create a student account or sign in before starting free or premium practice.");showPage("account");return false;}
 function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hide",p.id!==name));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));if(name==="account")refreshStudentAccount();if(name==="practice")renderQuestions();if(name==="mock")loadStudentMockExams();if(name==="progress")renderStats();window.scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 function renderYears(){
@@ -184,7 +185,8 @@ function renderYears(){
  let subjects=[...new Set(questionCatalog.map(x=>x.subject).filter(Boolean))].sort();
  $("subjectFilter").innerHTML='<option value="all">All subjects</option>'+subjects.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");
 }
-function filterYear(y){
+async function filterYear(y){
+ if(!await requireStudentAccount())return;
  const freeYear=[2015,2017].includes(Number(y));
  const categoryHasPremium=questionCatalog.some(x=>String(x.year)===String(y)&&x.is_locked===true);
  if(!studentHasPremiumAccess&&!currentAdmin&&(!freeYear||categoryHasPremium)){alert("This category is for premium students. Please subscribe to unlock it.");showPage("account");return;}
@@ -333,6 +335,7 @@ let studentExamTimer = null;
 
 async function loadStudentMockExams(){
  const list=$("studentMockList");
+ if(!await requireStudentAccount()){list.innerHTML='<div class="empty">Create a student account or sign in to access free and premium mock exams.</div>';return;}
  const catalog=await sb.rpc("get_mock_exam_catalog");
  if(catalog.error){list.textContent="Could not load exams: "+catalog.error.message;return;}
  let exams=[];
@@ -344,7 +347,8 @@ async function loadStudentMockExams(){
  if(!studentHasPremiumAccess) html+=(catalog.data||[]).filter(e=>e.is_premium).map(e=>'<div class="question"><h3>🔒 '+esc(e.title)+'</h3><p>'+esc(e.description||"Premium practice exam")+'</p><p>Premium exam · '+e.duration_minutes+' minutes</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></div>').join("");
  list.innerHTML=html||'<div class="empty">No published practice exams yet.</div>';
 }
-function startPublishedExam(id) {
+async function startPublishedExam(id) {
+  if(!await requireStudentAccount())return;
   const exam = studentMockExams.find(e => e.id === id);
   if (!exam) return;
   if (exam.is_premium && !studentHasPremiumAccess) { alert("This exam is for premium students. Please subscribe to unlock it."); return; }
@@ -627,7 +631,7 @@ $("saveCbeSettings").addEventListener("click",async()=>{
 
 function renderSubjectProgress(){let subjects=["Fundamentals","Medical-Surgical","Maternal Health","Pediatrics","Public Health"];$("subjectProgress").innerHTML=subjects.map(s=>{let qs=questions.filter(q=>q.subject===s),done=qs.filter(q=>progress[q.id]).length,pct=qs.length?Math.round(done/qs.length*100):0;return `<div class="progress-row"><span>${s}</span><div class="bar"><i style="width:${pct}%"></i></div><b>${pct}%</b></div>`}).join("")}
 let mockFinished=false;
-function startMock(){clearInterval(mockTimer);const eligible=questions.filter(q=>studentHasPremiumAccess||[2015,2017].includes(Number(q.year)));if(eligible.length<10){$("mockArea").innerHTML='<div class="empty">At least 10 free questions from 2015 and 2017 are needed to start a free mock exam.</div>';return;}mockSet=[...eligible].sort(()=>Math.random()-.5).slice(0,10);mockAnswers={};mockFinished=false;mockSeconds=600;$("mockScore").textContent="—";$("mockCount").textContent="0/"+mockSet.length;drawTimer();$("mockArea").innerHTML=mockSet.length?mockSet.map((q,i)=>`<article class="question" data-mock-id="${esc(q.id)}"><div class="qmeta">Question ${i+1} of ${mockSet.length} · ${esc(q.subject)}</div><h3>${esc(q.question)}</h3>${q.options.map((o,j)=>`<button class="option" onclick="mockAnswer('${q.id}',${j})">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join("")}<div class="explanation hide"></div></article>`).join("")+(mockSet.length?'<div class="answer-actions"><button class="btn primary" id="submitMock" onclick="finishMock()">Submit mock exam</button></div>':''):'<div class="empty">Import questions before starting a mock exam.</div>';if(mockSet.length)mockTimer=setInterval(()=>{mockSeconds--;drawTimer();if(mockSeconds<=0)finishMock()},1000)}
+async function startMock(){if(!await requireStudentAccount())return;clearInterval(mockTimer);const eligible=questions.filter(q=>studentHasPremiumAccess||[2015,2017].includes(Number(q.year)));if(eligible.length<10){$("mockArea").innerHTML='<div class="empty">At least 10 free questions from 2015 and 2017 are needed to start a free mock exam.</div>';return;}mockSet=[...eligible].sort(()=>Math.random()-.5).slice(0,10);mockAnswers={};mockFinished=false;mockSeconds=600;$("mockScore").textContent="—";$("mockCount").textContent="0/"+mockSet.length;drawTimer();$("mockArea").innerHTML=mockSet.length?mockSet.map((q,i)=>`<article class="question" data-mock-id="${esc(q.id)}"><div class="qmeta">Question ${i+1} of ${mockSet.length} · ${esc(q.subject)}</div><h3>${esc(q.question)}</h3>${q.options.map((o,j)=>`<button class="option" onclick="mockAnswer('${q.id}',${j})">${String.fromCharCode(65+j)}. ${esc(o)}</button>`).join("")}<div class="explanation hide"></div></article>`).join("")+(mockSet.length?'<div class="answer-actions"><button class="btn primary" id="submitMock" onclick="finishMock()">Submit mock exam</button></div>':''):'<div class="empty">Import questions before starting a mock exam.</div>';if(mockSet.length)mockTimer=setInterval(()=>{mockSeconds--;drawTimer();if(mockSeconds<=0)finishMock()},1000)}
 function drawTimer(){$("timer").textContent=Math.floor(mockSeconds/60)+":"+String(mockSeconds%60).padStart(2,"0")}
 function mockAnswer(id,i){if(mockFinished||mockAnswers[id]!==undefined)return;mockAnswers[id]=i;$("mockCount").textContent=Object.keys(mockAnswers).length+"/"+mockSet.length;let card=$("mockArea").querySelector('[data-mock-id="'+CSS.escape(String(id))+'"]');if(card)card.querySelectorAll(".option").forEach((b,j)=>{b.disabled=true;if(j===i)b.style.outline="2px solid var(--green)"});}
 function finishMock(){if(mockFinished||!mockSet.length)return;mockFinished=true;clearInterval(mockTimer);let score=mockSet.filter(q=>mockAnswers[q.id]===Number(q.answer)).length;$("mockScore").textContent=score+"/"+mockSet.length;mockSet.forEach(q=>{let selected=mockAnswers[q.id];if(selected!==undefined)progress[q.id]={correct:selected===Number(q.answer),selected,submitted:true};let card=$("mockArea").querySelector('[data-mock-id="'+CSS.escape(String(q.id))+'"]');if(!card)return;card.querySelectorAll(".option").forEach((b,j)=>{b.disabled=true;if(j===Number(q.answer))b.classList.add("correct");else if(selected===j)b.classList.add("wrong")});let ex=card.querySelector(".explanation");ex.classList.remove("hide");ex.innerHTML=`<b class="${selected===Number(q.answer)?"feedback-good":"feedback-bad"}">${selected===Number(q.answer)?"Correct!":selected===undefined?"Not answered.":"Incorrect."}</b><br><b>Correct answer: ${String.fromCharCode(65+Number(q.answer))}. ${esc(q.options[Number(q.answer)])}</b><br>${esc(q.explanation||"No explanation has been added yet.")}`});$("mockArea").querySelectorAll(".option").forEach(b=>b.disabled=true);let submit=$("submitMock");if(submit){submit.disabled=true;submit.textContent="Exam submitted — review your answers below";}save()}
