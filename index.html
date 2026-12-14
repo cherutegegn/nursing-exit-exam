@@ -88,7 +88,8 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
   <button class="btn primary" id="startMock">Start / restart mock exam</button><div id="mockArea"></div><hr style="margin:30px 0;border-color:#29483c">
 <h3>📚 Published Practice Exams</h3>
 <div class="toolbar" style="display:grid;grid-template-columns:1fr 1fr"><input id="studentExamName" maxlength="100" placeholder="Your full name"><input id="studentExamId" maxlength="60" placeholder="Student ID"></div>
-<p class="muted">Enter your name and student ID before starting an exam. Your score will be recorded for the administrator.</p>
+<p class="muted">Your registered name and phone number can be used automatically. You may edit them below.</p>
+<p id="studentExamMessage" class="muted" role="status"></p>
 <div id="studentMockList"></div>
 <div id="studentMockRunner"></div>
  </div>
@@ -365,14 +366,29 @@ async function loadStudentMockExams(){
 async function startPublishedExam(id) {
   if(!await requireStudentAccount())return;
   const exam = studentMockExams.find(e => e.id === id);
-  if (!exam) return;
+  if (!exam) {
+    const message=$("studentExamMessage");
+    if(message)message.textContent="This exam could not be found. Please refresh the Mock Exam page.";
+    return;
+  }
   if (exam.is_premium && !studentHasPremiumAccess) { showPage("account"); return; }
 
   clearInterval(studentExamTimer);
 
-  const studentName = $("studentExamName").value.trim();
-  const studentId = $("studentExamId").value.trim();
-  if (!studentName || !studentId) { alert("Please enter your full name and student ID before starting."); return; }
+  const {data:{user}}=await sb.auth.getUser();
+  const {data:profile}=await sb.from("student_profiles").select("full_name,phone_number").eq("user_id",user.id).maybeSingle();
+  const studentName = $("studentExamName").value.trim() || profile?.full_name || user.user_metadata?.full_name || "";
+  const studentId = $("studentExamId").value.trim() || profile?.phone_number || user.user_metadata?.phone_number || user.id;
+  if (!studentName) {
+    const message=$("studentExamMessage");
+    if(message)message.textContent="Please enter your full name before starting the exam.";
+    $("studentExamName").focus();
+    return;
+  }
+  $("studentExamName").value=studentName;
+  $("studentExamId").value=studentId;
+  const message=$("studentExamMessage");
+  if(message)message.textContent="";
 
   studentExamState = {
     exam,
@@ -385,6 +401,7 @@ async function startPublishedExam(id) {
   };
 
   drawPublishedExam();
+  $("studentMockRunner").scrollIntoView({behavior:"smooth",block:"start"});
 
   studentExamTimer = setInterval(() => {
     if (!studentExamState || studentExamState.finished) return;
