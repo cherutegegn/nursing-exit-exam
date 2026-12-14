@@ -174,7 +174,7 @@ function filterYear(y){showPage("practice");$("yearFilter").value=y;renderQuesti
 let practiceSelections={};
 function renderQuestions(){
  let year=$("yearFilter").value,subject=$("subjectFilter").value,term=$("searchBox").value.toLowerCase();
- let list=questions.filter(q=>(year==="all"||String(q.year)===year)&&(subject==="all"||q.subject===subject)&&(q.question.toLowerCase().includes(term)||q.subject.toLowerCase().includes(term)));
+ let list=questions.filter(q=>(studentHasPremiumAccess||currentAdmin||[2015,2017].includes(Number(q.year)))&&(year==="all"||String(q.year)===year)&&(subject==="all"||q.subject===subject)&&(q.question.toLowerCase().includes(term)||q.subject.toLowerCase().includes(term)));
  let locked=!studentHasPremiumAccess?questionCatalog.filter(x=>x.is_locked&&(year==="all"||String(x.year)===year)&&(subject==="all"||x.subject===subject)&&(!term||String(x.subject).toLowerCase().includes(term)||String(x.year).includes(term))):[];
  let html=locked.map(x=>'<article class="question"><div class="qmeta">'+esc(x.year)+' · '+esc(x.subject)+'</div><h3>🔒 Premium questions</h3><p>'+Number(x.question_count||0)+' uploaded questions in this category.</p><p class="muted">Subscribe to unlock the questions, answer choices and explanations.</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></article>').join("");
  html+=list.map(q=>{
