@@ -176,10 +176,10 @@ function renderQuestions(){
  let year=$("yearFilter").value,subject=$("subjectFilter").value,term=$("searchBox").value.toLowerCase();
  let list=questions.filter(q=>(year==="all"||String(q.year)===year)&&(subject==="all"||q.subject===subject)&&(q.question.toLowerCase().includes(term)||q.subject.toLowerCase().includes(term)));
  let locked=!studentHasPremiumAccess?questionCatalog.filter(x=>x.is_locked&&(year==="all"||String(x.year)===year)&&(subject==="all"||x.subject===subject)&&(!term||String(x.subject).toLowerCase().includes(term)||String(x.year).includes(term))):[];
- let html=locked.map(x=>'<article class="question"><div class="qmeta">'+esc(x.year)+' · '+esc(x.subject)+'</div><h3>🔒 Premium questions</h3><p>'+Number(x.question_count||0)+' uploaded questions in this category.</p><p class="muted">Subscribe to unlock the questions, answer choices and explanations.</p><button class="btn primary" onclick="showPage(\\'account\\')">Unlock with Premium</button></article>').join("");
+ let html=locked.map(x=>'<article class="question"><div class="qmeta">'+esc(x.year)+' · '+esc(x.subject)+'</div><h3>🔒 Premium questions</h3><p>'+Number(x.question_count||0)+' uploaded questions in this category.</p><p class="muted">Subscribe to unlock the questions, answer choices and explanations.</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></article>').join("");
  html+=list.map(q=>{
   let submitted=!!progress[q.id]?.submitted,selected=practiceSelections[q.id]??progress[q.id]?.selected;
-  return '<article class="question" data-question-id="'+esc(q.id)+'"><div class="qmeta">'+q.year+' · '+esc(q.subject)+'</div><h3>'+esc(q.question)+'</h3><div>'+q.options.map((o,i)=>'<button class="option" '+(submitted?'disabled':'')+' onclick="selectPracticeAnswer(\\''+q.id+'\\','+i+',this)">'+String.fromCharCode(65+i)+'. '+esc(o)+'</button>').join("")+'</div>'+(submitted?'<div class="explanation">'+esc(q.explanation||"No explanation has been added yet.")+'</div>':'<div class="answer-actions"><button class="btn primary" '+(selected===undefined?'disabled':'')+' onclick="submitPracticeAnswer(\\''+q.id+'\\',this)">Submit answer</button></div>')+'</article>';
+  return '<article class="question" data-question-id="'+esc(q.id)+'"><div class="qmeta">'+q.year+' · '+esc(q.subject)+'</div><h3>'+esc(q.question)+'</h3><div>'+q.options.map((o,i)=>'<button class="option" '+(submitted?'disabled':'')+' onclick="selectPracticeAnswer(\''+q.id+'\','+i+',this)">'+String.fromCharCode(65+i)+'. '+esc(o)+'</button>').join("")+'</div>'+(submitted?'<div class="explanation">'+esc(q.explanation||"No explanation has been added yet.")+'</div>':'<div class="answer-actions"><button class="btn primary" '+(selected===undefined?'disabled':'')+' onclick="submitPracticeAnswer(\''+q.id+'\',this)">Submit answer</button></div>')+'</article>';
  }).join("");
  $("questionList").innerHTML=html||'<div class="empty">No questions found for this filter.</div>';
 }
@@ -311,8 +311,8 @@ async function loadStudentMockExams(){
  const result=studentHasPremiumAccess?await query:await query.eq("is_premium",false);
  if(result.error){list.textContent="Could not load exams: "+result.error.message;return;}
  exams=result.data||[];studentMockExams=exams;
- let html=exams.map(e=>'<div class="question"><h3>'+esc(e.title)+'</h3><p>'+esc(e.description||"")+'</p><p>'+e.questions.length+' questions · '+e.duration_minutes+' minutes · '+(e.is_premium?"Premium":"Free")+'</p><button class="btn primary" onclick="startPublishedExam(\\''+e.id+'\\')">Start exam</button></div>').join("");
- if(!studentHasPremiumAccess) html+=(catalog.data||[]).filter(e=>e.is_premium).map(e=>'<div class="question"><h3>🔒 '+esc(e.title)+'</h3><p>'+esc(e.description||"Premium practice exam")+'</p><p>Premium exam · '+e.duration_minutes+' minutes</p><button class="btn primary" onclick="showPage(\\'account\\')">Unlock with Premium</button></div>').join("");
+ let html=exams.map(e=>'<div class="question"><h3>'+esc(e.title)+'</h3><p>'+esc(e.description||"")+'</p><p>'+e.questions.length+' questions · '+e.duration_minutes+' minutes · '+(e.is_premium?"Premium":"Free")+'</p><button class="btn primary" onclick="startPublishedExam(\''+e.id+'\')">Start exam</button></div>').join("");
+ if(!studentHasPremiumAccess) html+=(catalog.data||[]).filter(e=>e.is_premium).map(e=>'<div class="question"><h3>🔒 '+esc(e.title)+'</h3><p>'+esc(e.description||"Premium practice exam")+'</p><p>Premium exam · '+e.duration_minutes+' minutes</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></div>').join("");
  list.innerHTML=html||'<div class="empty">No published practice exams yet.</div>';
 }
 function startPublishedExam(id) {
