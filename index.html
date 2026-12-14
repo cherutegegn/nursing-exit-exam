@@ -189,7 +189,7 @@ async function filterYear(y){
  if(!await requireStudentAccount())return;
  const freeYear=[2015,2017].includes(Number(y));
  const categoryHasPremium=questionCatalog.some(x=>String(x.year)===String(y)&&x.is_locked===true);
- if(!studentHasPremiumAccess&&!currentAdmin&&(!freeYear||categoryHasPremium)){alert("This category is for premium students. Please subscribe to unlock it.");showPage("account");return;}
+ if(!studentHasPremiumAccess&&!currentAdmin&&(!freeYear||categoryHasPremium)){showPage("account");return;}
  showPage("practice");
  $("practiceQuestionArea").classList.remove("hide");
  $("practiceCategoryTitle").textContent=String(y)+" Question Category";
@@ -351,7 +351,7 @@ async function startPublishedExam(id) {
   if(!await requireStudentAccount())return;
   const exam = studentMockExams.find(e => e.id === id);
   if (!exam) return;
-  if (exam.is_premium && !studentHasPremiumAccess) { alert("This exam is for premium students. Please subscribe to unlock it."); return; }
+  if (exam.is_premium && !studentHasPremiumAccess) { showPage("account"); return; }
 
   clearInterval(studentExamTimer);
 
