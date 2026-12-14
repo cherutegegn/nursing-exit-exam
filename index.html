@@ -170,7 +170,7 @@ function renderYears(){
   let rows=questionCatalog.filter(x=>String(x.year)===y),count=rows.reduce((n,x)=>n+Number(x.question_count||0),0);
   if(!count)count=questions.filter(q=>String(q.year)===y).length;
   let freeYear=[2015,2017].includes(Number(y));
-  let locked=!studentHasPremiumAccess&&!freeYear;
+  let locked=!studentHasPremiumAccess&&!currentAdmin&&!freeYear;
   let label=locked?'Premium category · Unlock required':'Free category · Available';
   return '<div class="year-card" onclick="filterYear('+Number(y)+')"><strong>'+esc(y)+(locked?' 🔒':'')+'</strong><small>'+count+' uploaded questions · '+label+'</small><div class="bar"><i style="width:'+(count?100:0)+'%"></i></div></div>';
  }).join("")||'<div class="empty">No published question categories yet.</div>';
@@ -182,7 +182,7 @@ function renderYears(){
 }
 function filterYear(y){
  const freeYear=[2015,2017].includes(Number(y));
- if(!studentHasPremiumAccess&&!freeYear){alert("This category is for premium students. Please subscribe to unlock it.");showPage("account");return;}
+ if(!studentHasPremiumAccess&&!currentAdmin&&!freeYear){alert("This category is for premium students. Please subscribe to unlock it.");showPage("account");return;}
  showPage("practice");
  $("practiceQuestionArea").classList.remove("hide");
  $("practiceCategoryTitle").textContent=String(y)+" Question Category";
