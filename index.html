@@ -61,10 +61,15 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
  <div class="panel"><h2>Question bank</h2><p class="muted">Free access includes 2015 and 2017 questions. Premium access unlocks all other years and premium questions.</p><button class="btn" onclick="showPage('practice')">Open question bank</button></div>
 </section>
 <section id="practice" class="page hide">
- <div class="panel"><div class="eyebrow">Question practice</div><h2>Practice questions</h2><p class="muted">Choose a year or subject, answer, then review the explanation.</p>
-  <div class="toolbar"><select id="yearFilter"><option value="all">All years</option></select><select id="subjectFilter"><option value="all">All subjects</option><option>Fundamentals</option><option>Medical-Surgical</option><option>Maternal Health</option><option>Pediatrics</option><option>Public Health</option></select><input id="searchBox" placeholder="Search questions…"></div>
-  <div id="questionList"></div>
-  <p class="muted" style="font-size:12px">Questions are read from the shared online question bank. Only the administrator can add or change them.</p>
+ <div class="panel"><div class="eyebrow">Question practice</div><h2>Choose a question category</h2><p class="muted">Free students can practice only the 2015 and 2017 categories. Other years are locked for premium students.</p>
+  <div class="years" id="practiceYearGrid"></div>
+  <div id="practiceQuestionArea" class="hide">
+   <div class="toolbar"><button class="btn" onclick="backToPracticeCategories()">← All categories</button></div>
+   <h2 id="practiceCategoryTitle">Questions</h2>
+   <div class="toolbar"><select id="yearFilter"><option value="all">All years</option></select><select id="subjectFilter"><option value="all">All subjects</option></select><input id="searchBox" placeholder="Search questions…"></div>
+   <div id="questionList"></div>
+   <p class="muted" style="font-size:12px">Questions are read from the shared online question bank. Only the administrator can add or change them.</p>
+  </div>
  </div>
 </section>
 
@@ -144,7 +149,7 @@ const sb = (sbReady && window.supabase && typeof window.supabase.createClient ==
 let currentAdmin = null;
 let studentHasPremiumAccess = false;
 let questionCatalog=[];
-async function loadSharedQuestions(){ if(!sb)return; let questionQuery=sb.from("nursing_questions").select("id,year,subject,topic,question,options,answer,explanation,published,is_premium").eq("published",true).order("year").order("created_at"); if(!studentHasPremiumAccess&&!currentAdmin) questionQuery=questionQuery.in("year",[2015,2017]); const [q,cat]=await Promise.all([questionQuery,sb.rpc("get_question_catalog")]); questionCatalog=cat.error?[]:(cat.data||[]); if(!studentHasPremiumAccess&&!currentAdmin) questionCatalog=questionCatalog.filter(x=>["2015","2017"].includes(String(x.year))); questions=q.error?[]:(q.data||[]); if(!studentHasPremiumAccess&&!currentAdmin) questions=questions.filter(item=>["2015","2017"].includes(String(item.year).trim())); renderYears(); renderQuestions(); renderStats(); if(q.error){console.error("Question bank load failed:",q.error);$("questionList").insertAdjacentHTML("afterbegin",'<p class="muted">Question content could not load: '+esc(q.error.message)+'</p>');} if(cat.error){console.error("Question category catalog failed:",cat.error);if(!questionCatalog.length&& !questions.length){$("yearGrid").innerHTML='<div class="empty">Question categories could not load: '+esc(cat.error.message)+'</div>';}} }
+async function loadSharedQuestions(){ if(!sb)return; let questionQuery=sb.from("nursing_questions").select("id,year,subject,topic,question,options,answer,explanation,published,is_premium").eq("published",true).order("year").order("created_at"); if(!studentHasPremiumAccess&&!currentAdmin) questionQuery=questionQuery.in("year",[2015,2017]); const [q,cat]=await Promise.all([questionQuery,sb.rpc("get_question_catalog")]); questionCatalog=cat.error?[]:(cat.data||[]); questions=q.error?[]:(q.data||[]); if(!studentHasPremiumAccess&&!currentAdmin) questions=questions.filter(item=>["2015","2017"].includes(String(item.year).trim())); renderYears(); renderQuestions(); renderStats(); if(q.error){console.error("Question bank load failed:",q.error);$("questionList").insertAdjacentHTML("afterbegin",'<p class="muted">Question content could not load: '+esc(q.error.message)+'</p>');} if(cat.error){console.error("Question category catalog failed:",cat.error);if(!questionCatalog.length&& !questions.length){$("yearGrid").innerHTML='<div class="empty">Question categories could not load: '+esc(cat.error.message)+'</div>';}} }
 async function checkAdmin(){ if(!sb)return; const {data:{session}}=await sb.auth.getSession(); currentAdmin=session?.user||null; if(currentAdmin){const {data,error}=await sb.from("admin_users").select("user_id").eq("user_id",currentAdmin.id).maybeSingle(); if(error||!data)currentAdmin=null;} updateAdminUI(); }
 function updateAdminUI(){ const ok=!!currentAdmin; $("adminLoggedOut").classList.toggle("hide",ok);$("adminLoggedIn").classList.toggle("hide",!ok);$("adminNav").textContent=ok?"Admin":"Admin login"; if(ok){$("adminWelcome").textContent="Signed in as "+currentAdmin.email;loadAdminQuestions();loadAdminMockExams();loadAdminMockResults();loadCbeAdmin();} }
 async function loadAdminQuestions(){if(!currentAdmin)return;const {data,error}=await sb.from("nursing_questions").select("id,year,subject,topic,question,is_premium").order("year").order("created_at",{ascending:false});$("adminQuestionList").innerHTML=error?"Could not load questions.":(data||[]).map(q=>`<div class="question"><b>${q.year} · ${esc(q.subject)} · ${q.is_premium ? "PREMIUM" : "FREE"}</b><p>${esc(q.question)}</p><button class="btn" onclick="editQuestion('${q.id}')">Edit</button> <button class="btn" onclick="deleteQuestion('${q.id}')">Delete</button></div>`).join("")||"No uploaded questions yet.";}
@@ -161,16 +166,35 @@ document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()
 function renderYears(){
  let years=[...new Set(questionCatalog.map(x=>String(x.year)))].sort((a,b)=>Number(a)-Number(b));
  if(!years.length) years=[...new Set(questions.map(q=>String(q.year)))].sort((a,b)=>Number(a)-Number(b));
- $("yearGrid").innerHTML=years.map(y=>{
+ const makeCards=()=>years.map(y=>{
   let rows=questionCatalog.filter(x=>String(x.year)===y),count=rows.reduce((n,x)=>n+Number(x.question_count||0),0);
-  let locked=!studentHasPremiumAccess&&rows.some(x=>x.is_locked);
-  return '<div class="year-card" onclick="filterYear('+Number(y)+')"><strong>'+esc(y)+(locked?' 🔒':'')+'</strong><small>'+count+' uploaded questions · '+(locked?'Premium access required':'Available to you')+'</small><div class="bar"><i style="width:'+(count?100:0)+'%"></i></div></div>';
- }).join("")||'<div class="empty">No published questions yet.</div>';
- $("yearFilter").innerHTML='<option value="all">All years</option>'+years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+(!studentHasPremiumAccess&&questionCatalog.some(x=>String(x.year)===y&&x.is_locked)?' 🔒':'')+'</option>').join("");
+  if(!count)count=questions.filter(q=>String(q.year)===y).length;
+  let freeYear=[2015,2017].includes(Number(y));
+  let locked=!studentHasPremiumAccess&&!freeYear;
+  let label=locked?'Premium category · Unlock required':'Free category · Available';
+  return '<div class="year-card" onclick="filterYear('+Number(y)+')"><strong>'+esc(y)+(locked?' 🔒':'')+'</strong><small>'+count+' uploaded questions · '+label+'</small><div class="bar"><i style="width:'+(count?100:0)+'%"></i></div></div>';
+ }).join("")||'<div class="empty">No published question categories yet.</div>';
+ $("yearGrid").innerHTML=makeCards();
+ $("practiceYearGrid").innerHTML=makeCards();
+ $("yearFilter").innerHTML='<option value="all">All questions in this category</option>'+years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join("");
  let subjects=[...new Set(questionCatalog.map(x=>x.subject).filter(Boolean))].sort();
  $("subjectFilter").innerHTML='<option value="all">All subjects</option>'+subjects.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");
 }
-function filterYear(y){showPage("practice");$("yearFilter").value=y;renderQuestions()}
+function filterYear(y){
+ const freeYear=[2015,2017].includes(Number(y));
+ if(!studentHasPremiumAccess&&!freeYear){alert("This category is for premium students. Please subscribe to unlock it.");showPage("account");return;}
+ showPage("practice");
+ $("practiceQuestionArea").classList.remove("hide");
+ $("practiceCategoryTitle").textContent=String(y)+" Question Category";
+ $("yearFilter").value=String(y);
+ $("subjectFilter").value="all";
+ $("searchBox").value="";
+ renderQuestions();
+}
+function backToPracticeCategories(){
+ $("practiceQuestionArea").classList.add("hide");
+ $("questionList").innerHTML="";
+}
 let practiceSelections={};
 function renderQuestions(){
  let year=$("yearFilter").value,subject=$("subjectFilter").value,term=$("searchBox").value.toLowerCase();
