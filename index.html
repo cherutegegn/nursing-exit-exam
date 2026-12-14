@@ -365,18 +365,44 @@ async function loadStudentMockExams(){
 }
 async function startPublishedExam(id) {
   if(!await requireStudentAccount())return;
-  const exam = studentMockExams.find(e => e.id === id);
-  if (!exam) {
-    const message=$("studentExamMessage");
-    if(message)message.textContent="This exam could not be found. Please refresh the Mock Exam page.";
+  const message=$("studentExamMessage");
+  if(message)message.textContent="Opening exam…";
+
+  // Fetch the selected published exam directly. Do not depend on a possibly
+  // stale in-memory list after account or subscription refreshes.
+  const {data:{user}}=await sb.auth.getUser();
+  if(!user){showPage("account");return;}
+  const {data:profile,error:profileError}=await sb.from("student_profiles").select("full_name,phone_number,premium_expires_at").eq("user_id",user.id).maybeSingle();
+  if(profileError){
+    if(message)message.textContent="Could not verify your student account: "+profileError.message;
     return;
   }
-  if (exam.is_premium && !studentHasPremiumAccess) { showPage("account"); return; }
+  studentHasPremiumAccess=!!(profile?.premium_expires_at && new Date(profile.premium_expires_at)>new Date());
+
+  const {data:exam,error:examError}=await sb.from("nursing_mock_exams")
+    .select("id,title,description,duration_minutes,questions,is_premium")
+    .eq("id",id).eq("published",true).maybeSingle();
+  if(examError){
+    if(message)message.textContent="Could not open this exam: "+examError.message;
+    return;
+  }
+  if(!exam){
+    if(message)message.textContent="This published exam is not available. Please return to the Mock Exam list and refresh it.";
+    return;
+  }
+  if(exam.is_premium && !studentHasPremiumAccess){
+    if(message)message.textContent="This exam requires an active Premium subscription.";
+    showPage("account");
+    return;
+  }
+  if(!Array.isArray(exam.questions) || exam.questions.length===0){
+    if(message)message.textContent="This exam has no questions uploaded. Please contact the administrator.";
+    return;
+  }
+  studentMockExams=studentMockExams.filter(e=>e.id!==exam.id).concat(exam);
 
   clearInterval(studentExamTimer);
 
-  const {data:{user}}=await sb.auth.getUser();
-  const {data:profile}=await sb.from("student_profiles").select("full_name,phone_number").eq("user_id",user.id).maybeSingle();
   const studentName = $("studentExamName").value.trim() || profile?.full_name || user.user_metadata?.full_name || "";
   const studentId = $("studentExamId").value.trim() || profile?.phone_number || user.user_metadata?.phone_number || user.id;
   if (!studentName) {
