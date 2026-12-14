@@ -171,7 +171,7 @@ function renderYears(){
   if(!count)count=questions.filter(q=>String(q.year)===y).length;
   let freeYear=[2015,2017].includes(Number(y));
   let locked=!studentHasPremiumAccess&&!currentAdmin&&!freeYear;
-  let label=locked?'Premium category · Unlock required':'Free category · Available';
+  let label=freeYear?'Free category · Available':(locked?'Premium category · Unlock required':'Premium category · Available');
   return '<div class="year-card" onclick="filterYear('+Number(y)+')"><strong>'+esc(y)+(locked?' 🔒':'')+'</strong><small>'+count+' uploaded questions · '+label+'</small><div class="bar"><i style="width:'+(count?100:0)+'%"></i></div></div>';
  }).join("")||'<div class="empty">No published question categories yet.</div>';
  $("yearGrid").innerHTML=makeCards();
