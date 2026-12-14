@@ -363,7 +363,7 @@ async function loadStudentMockExams(){
  if(!studentHasPremiumAccess) html+=(catalog.data||[]).filter(e=>e.is_premium).map(e=>'<div class="question"><h3>🔒 '+esc(e.title)+'</h3><p>'+esc(e.description||"Premium practice exam")+'</p><p>Premium exam · '+e.duration_minutes+' minutes</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></div>').join("");
  list.innerHTML=html||'<div class="empty">No published practice exams yet.</div>';
 }
-async async function startPublishedExam(id) {
+async function startPublishedExam(id) {
   if(!await requireStudentAccount())return;
   const message=$("studentExamMessage");
   if(message)message.textContent="Opening exam…";
@@ -413,7 +413,6 @@ async async function startPublishedExam(id) {
   }
   $("studentExamName").value=studentName;
   $("studentExamId").value=studentId;
-  const message=$("studentExamMessage");
   if(message)message.textContent="";
 
   studentExamState = {
