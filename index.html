@@ -339,6 +339,18 @@ let studentExamTimer = null;
 async function loadStudentMockExams(){
  const list=$("studentMockList");
  if(!await requireStudentAccount()){list.innerHTML='<div class="empty">Create a student account or sign in to access free and premium mock exams.</div>';return;}
+ // Re-check the approved subscription whenever the Mock Exam page is opened.
+ // This prevents a student who was approved while already signed in from seeing
+ // the old locked/free-only exam list.
+ if(currentAdmin){
+  studentHasPremiumAccess=true;
+ }else{
+  const {data:{user}}=await sb.auth.getUser();
+  if(!user){list.innerHTML='<div class="empty">Please sign in to view your mock exams.</div>';return;}
+  const {data:profile,error:profileError}=await sb.from("student_profiles").select("premium_expires_at").eq("user_id",user.id).maybeSingle();
+  if(profileError){list.textContent="Could not verify premium access: "+profileError.message;return;}
+  studentHasPremiumAccess=!!(profile?.premium_expires_at && new Date(profile.premium_expires_at)>new Date());
+ }
  const catalog=await sb.rpc("get_mock_exam_catalog");
  if(catalog.error){list.textContent="Could not load exams: "+catalog.error.message;return;}
  let exams=[];
