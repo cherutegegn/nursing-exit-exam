@@ -15,8 +15,8 @@ as $$
       public.is_admin() as is_admin,
       public.has_active_premium_access() as has_premium
   ),
-  ranked as (
-    select q.*,
+  ranked_ids as (
+    select q.id,
       row_number() over (
         partition by q.year
         order by q.created_at asc nulls last, q.id asc
@@ -24,17 +24,21 @@ as $$
     from public.nursing_questions q
     where q.published = true
   )
-  select r.*
-  from ranked r
+  select q.*
+  from public.nursing_questions q
+  join ranked_ids r on r.id = q.id
   cross join access_check a
-  where a.is_admin
-     or (a.signed_in and a.has_premium)
-     or (
-       a.signed_in
-       and r.year between 2015 and 2020
-       and r.free_rank <= 5
-     )
-  order by r.year, r.created_at, r.id;
+  where q.published = true
+    and (
+      a.is_admin
+      or (a.signed_in and a.has_premium)
+      or (
+        a.signed_in
+        and q.year between 2015 and 2020
+        and r.free_rank <= 5
+      )
+    )
+  order by q.year, q.created_at, q.id;
 $$;
 
 revoke all on function public.get_accessible_nursing_questions() from public;
