@@ -75,3 +75,26 @@ $$;
 
 revoke all on function public.get_question_catalog() from public;
 grant execute on function public.get_question_catalog() to anon, authenticated;
+
+
+-- Close the direct-table-read bypass: the five-question rule is enforced
+-- by get_accessible_nursing_questions(), not by client-side filtering.
+do $$
+declare p record;
+begin
+  for p in
+    select policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'nursing_questions'
+      and cmd in ('SELECT','ALL')
+  loop
+    execute format('drop policy if exists %I on public.nursing_questions', p.policyname);
+  end loop;
+end $$;
+
+create policy "Admins manage nursing questions"
+  on public.nursing_questions for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+grant select, insert, update, delete on public.nursing_questions to authenticated;
