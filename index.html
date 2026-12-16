@@ -37,10 +37,11 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
 <header><div class="shell top">
  <div class="brand"><div class="brand-mark">N</div><div><h1>Nursing Exit Exam Preparations</h1><small>Learn · Practice · Succeed</small></div></div>
  <nav aria-label="Main navigation">
-  <button class="active" data-page="home">Home</button><button data-page="account">Student account</button><button data-page="practice">Practice</button><button data-page="tutor">AI Tutor</button><button data-page="mock">Mock exam</button><button data-page="progress">Progress</button><button data-page="admin" id="adminNav">Admin login</button>
+  <button class="active" data-page="home">Home</button><button data-page="about">About Us</button><button data-page="account">Student account</button><button data-page="practice">Practice</button><button data-page="tutor">AI Tutor</button><button data-page="mock">Mock exam</button><button data-page="progress">Progress</button><button data-page="admin" id="adminNav">Admin login</button>
  </nav>
 </div></header>
 <main class="shell">
+<section id="about" class="page hide"><div class="panel" style="text-align:center"><div class="eyebrow">About Us</div><h2>About this platform</h2><img src="cheru-tegegn.jpg" alt="Cheru Tegegn" style="width:160px;height:160px;object-fit:cover;border-radius:50%;border:4px solid var(--green);margin:16px auto"><h3>Cheru Tegegn</h3><p class="credit">DEVELOPED AND DESIGNED BY CHERU TEGEGN</p><p class="muted">Nursing Exit Exam Preparations is a learning platform created to help nursing students prepare through practice questions, instant answer checking, detailed explanations and mock examinations.</p></div></section>
 <section id="account" class="page hide"><div class="panel"><div class="eyebrow">Student account</div><h2>Register or sign in</h2><div id="studentLoggedOut"><input id="studentName" placeholder="Full name"><input id="studentPhone" placeholder="Phone number"><input id="studentPassword" type="password" placeholder="Password (minimum 6 characters)"><div class="toolbar"><button class="btn primary" id="studentRegister">Create account</button><button class="btn" id="studentSignIn">Sign in</button></div><p id="studentAuthMessage" class="muted"></p></div><div id="studentLoggedIn" class="hide"><p id="studentWelcome"></p><h3 id="premiumStatus">Free account</h3><p id="premiumExpiry" class="muted"></p><h3>Unlock full question bank</h3><select id="premiumPlan"><option value="7">7 days — 100 ETB</option><option value="30">30 days — 200 ETB</option><option value="90">90 days — 400 ETB</option></select><p id="cbePaymentDetails" class="muted">CBE Birr details will appear here.</p><input id="paymentReference" placeholder="CBE Birr transaction reference"><label for="paymentScreenshot">Upload payment screenshot (JPG, PNG or WebP)</label><input id="paymentScreenshot" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn primary" id="submitPayment">Submit payment</button><p id="paymentMessage" class="muted"></p><h3>My payment requests</h3><div id="myPaymentRequests"></div><button class="btn" id="studentSignOut">Sign out</button></div></div></section>
 <section id="home" class="page">
  <div class="hero">
@@ -58,10 +59,10 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
  </div>
  <div class="section-head"><div><h2>Choose an exam year</h2><p>Select a year to practice its question bank.</p></div></div>
  <div class="years" id="yearGrid"></div>
- <div class="panel"><h2>Question bank</h2><p class="muted">Free access includes 2015 and 2017 questions. Premium access unlocks all other years and premium questions.</p><button class="btn" onclick="showPage('practice')">Open question bank</button></div>
+ <div class="panel"><h2>Question bank</h2><p class="muted">The first 5 questions in each year from 2015–2020 are free. Premium unlocks all remaining questions.</p><button class="btn" onclick="showPage('practice')">Open question bank</button></div>
 </section>
 <section id="practice" class="page hide">
- <div class="panel"><div class="eyebrow">Question practice</div><h2>Choose a question category</h2><p class="muted">Free students can practice only the 2015 and 2017 categories. Other years are locked for premium students.</p>
+ <div class="panel"><div class="eyebrow">Question practice</div><h2>Choose a question category</h2><p class="muted">Students can answer the first 5 questions in each year from 2015–2020 for free. The remaining questions require Premium access.</p>
   <div class="years" id="practiceYearGrid"></div>
   <div id="practiceQuestionArea" class="hide">
    <div class="toolbar"><button class="btn" onclick="backToPracticeCategories()">← All categories</button></div>
@@ -152,7 +153,7 @@ const sb = (sbReady && window.supabase && typeof window.supabase.createClient ==
 let currentAdmin = null;
 let studentHasPremiumAccess = false;
 let questionCatalog=[];
-async function loadSharedQuestions(){ if(!sb)return; let questionQuery=sb.from("nursing_questions").select("id,year,subject,topic,question,options,answer,explanation,published,is_premium").eq("published",true).order("year").order("created_at"); if(!studentHasPremiumAccess&&!currentAdmin) questionQuery=questionQuery.in("year",[2015,2017]).eq("is_premium",false); const [q,cat]=await Promise.all([questionQuery,sb.rpc("get_question_catalog")]); questionCatalog=cat.error?[]:(cat.data||[]); questions=q.error?[]:(q.data||[]); if(!studentHasPremiumAccess&&!currentAdmin) questions=questions.filter(item=>["2015","2017"].includes(String(item.year).trim())); renderYears(); renderQuestions(); renderStats(); if(q.error){console.error("Question bank load failed:",q.error);$("questionList").insertAdjacentHTML("afterbegin",'<p class="muted">Question content could not load: '+esc(q.error.message)+'</p>');} if(cat.error){console.error("Question category catalog failed:",cat.error);if(!questionCatalog.length&& !questions.length){$("yearGrid").innerHTML='<div class="empty">Question categories could not load: '+esc(cat.error.message)+'</div>';}} }
+async function loadSharedQuestions(){ if(!sb)return; const [q,cat]=await Promise.all([sb.rpc("get_accessible_nursing_questions"),sb.rpc("get_question_catalog")]); questionCatalog=cat.error?[]:(cat.data||[]); questions=q.error?[]:(q.data||[]); renderYears(); renderQuestions(); renderStats(); if(q.error){console.error("Question bank load failed:",q.error);$("questionList").innerHTML='<p class="muted">Question content could not load. Please contact the administrator.</p>';} if(cat.error){console.error("Question category catalog failed:",cat.error);if(!questionCatalog.length&&!questions.length){$("yearGrid").innerHTML='<div class="empty">Question categories could not load: '+esc(cat.error.message)+'</div>';}} }
 async function checkAdmin(){ if(!sb)return; const {data:{session}}=await sb.auth.getSession(); currentAdmin=session?.user||null; if(currentAdmin){const {data,error}=await sb.from("admin_users").select("user_id").eq("user_id",currentAdmin.id).maybeSingle(); if(error||!data)currentAdmin=null;} updateAdminUI(); }
 function updateAdminUI(){ const ok=!!currentAdmin; $("adminLoggedOut").classList.toggle("hide",ok);$("adminLoggedIn").classList.toggle("hide",!ok);$("adminNav").textContent="Admin"; if(ok){$("adminWelcome").textContent="Signed in as "+currentAdmin.email;loadAdminQuestions();loadAdminMockExams();loadAdminMockResults();loadCbeAdmin();} }
 async function loadAdminQuestions(){if(!currentAdmin)return;const {data,error}=await sb.from("nursing_questions").select("id,year,subject,topic,question,is_premium").order("year").order("created_at",{ascending:false});$("adminQuestionList").innerHTML=error?"Could not load questions.":(data||[]).map(q=>`<div class="question"><b>${q.year} · ${esc(q.subject)} · ${q.is_premium ? "PREMIUM" : "FREE"}</b><p>${esc(q.question)}</p><button class="btn" onclick="editQuestion('${q.id}')">Edit</button> <button class="btn" onclick="deleteQuestion('${q.id}')">Delete</button></div>`).join("")||"No uploaded questions yet.";}
@@ -174,13 +175,10 @@ function renderYears(){
  const makeCards=()=>years.map(y=>{
   let rows=questionCatalog.filter(x=>String(x.year)===y),count=rows.reduce((n,x)=>n+Number(x.question_count||0),0);
   if(!count)count=questions.filter(q=>String(q.year)===y).length;
-  let freeYear=[2015,2017].includes(Number(y));
-  let catalogRows=questionCatalog.filter(x=>String(x.year)===y);
-  let categoryHasPremium=catalogRows.some(x=>x.is_locked===true);
-  let locked=!studentHasPremiumAccess&&!currentAdmin&&(!freeYear||categoryHasPremium);
-  let label=freeYear&&!categoryHasPremium?'Free category · Available':(locked?'🔒 PREMIUM · Unlock required':'🔒 PREMIUM category · Available');
-  let premiumCategory=!freeYear||categoryHasPremium;
-  let lockMark=premiumCategory?'<span class="category-lock" aria-label="Locked premium category">🔒 PREMIUM</span>':'<span class="category-free">FREE</span>';
+  let freeYear=Number(y)>=2015&&Number(y)<=2020;
+  let locked=!studentHasPremiumAccess&&!currentAdmin&&!freeYear;
+  let label=locked?'🔒 PREMIUM · Unlock required':(freeYear&&!studentHasPremiumAccess&&!currentAdmin?'First 5 free · rest Premium':'Full category available');
+  let lockMark=locked?'<span class="category-lock" aria-label="Locked premium category">🔒 PREMIUM</span>':(freeYear&&!studentHasPremiumAccess&&!currentAdmin?'<span class="category-free">5 FREE</span>':'<span class="category-free">AVAILABLE</span>');
   return '<div class="year-card" onclick="filterYear('+Number(y)+')"><div class="category-card-top"><strong>'+esc(y)+'</strong>'+lockMark+'</div><small>'+count+' uploaded questions · '+label+'</small><div class="bar"><i style="width:'+(count?100:0)+'%"></i></div></div>';
  }).join("")||'<div class="empty">No published question categories yet.</div>';
  $("yearGrid").innerHTML=makeCards();
@@ -191,9 +189,8 @@ function renderYears(){
 }
 async function filterYear(y){
  if(!await requireStudentAccount())return;
- const freeYear=[2015,2017].includes(Number(y));
- const categoryHasPremium=questionCatalog.some(x=>String(x.year)===String(y)&&x.is_locked===true);
- if(!studentHasPremiumAccess&&!currentAdmin&&(!freeYear||categoryHasPremium)){showPage("account");return;}
+ const freeYear=Number(y)>=2015&&Number(y)<=2020;
+ if(!studentHasPremiumAccess&&!currentAdmin&&!freeYear){showPage("account");return;}
  showPage("practice");
  $("practiceQuestionArea").classList.remove("hide");
  $("practiceCategoryTitle").textContent=String(y)+" Question Category";
@@ -209,9 +206,12 @@ function backToPracticeCategories(){
 let practiceSelections={};
 function renderQuestions(){
  let year=$("yearFilter").value,subject=$("subjectFilter").value,term=$("searchBox").value.toLowerCase();
- let list=questions.filter(q=>(studentHasPremiumAccess||currentAdmin||([2015,2017].includes(Number(q.year))&&!q.is_premium))&&(year==="all"||String(q.year)===year)&&(subject==="all"||q.subject===subject)&&(q.question.toLowerCase().includes(term)||q.subject.toLowerCase().includes(term)));
- let locked=!studentHasPremiumAccess?questionCatalog.filter(x=>x.is_locked&&(year==="all"||String(x.year)===year)&&(subject==="all"||x.subject===subject)&&(!term||String(x.subject).toLowerCase().includes(term)||String(x.year).includes(term))):[];
- let html=locked.map(x=>'<article class="question"><div class="qmeta">'+esc(x.year)+' · '+esc(x.subject)+'</div><h3>🔒 Premium questions</h3><p>'+Number(x.question_count||0)+' uploaded questions in this category.</p><p class="muted">Subscribe to unlock the questions, answer choices and explanations.</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></article>').join("");
+ let list=questions.filter(q=>(year==="all"||String(q.year)===year)&&(subject==="all"||q.subject===subject)&&(q.question.toLowerCase().includes(term)||q.subject.toLowerCase().includes(term)));
+ let selectedYear=year==="all"?null:Number(year);
+ let hasLockedRemainder=!studentHasPremiumAccess&&!currentAdmin&&((selectedYear!==null&&selectedYear>=2015&&selectedYear<=2020&&questions.some(q=>Number(q.year)===selectedYear))||(year==="all"&&questions.some(q=>Number(q.year)>=2015&&Number(q.year)<=2020)));
+ let lockedYears=questionCatalog.filter(x=>(year==="all"||String(x.year)===year)&&(subject==="all"||x.subject===subject)&&(!term||String(x.subject).toLowerCase().includes(term)||String(x.year).includes(term))&&(!studentHasPremiumAccess&&!currentAdmin&&(Number(x.year)<2015||Number(x.year)>2020)));
+ let html=lockedYears.map(x=>'<article class="question"><div class="qmeta">'+esc(x.year)+' · '+esc(x.subject)+'</div><h3>🔒 Premium category</h3><p>'+Number(x.question_count||0)+' questions are available with Premium.</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></article>').join("");
+ if(hasLockedRemainder) html+='<article class="question"><h3>🔒 Remaining questions are Premium</h3><p class="muted">You have access to the first 5 questions in this year. Subscribe to continue with the rest.</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></article>';
  html+=list.map(q=>{
   let submitted=!!progress[q.id]?.submitted,selected=practiceSelections[q.id]??progress[q.id]?.selected;
   return '<article class="question" data-question-id="'+esc(q.id)+'"><div class="qmeta">'+q.year+' · '+esc(q.subject)+'</div><h3>'+esc(q.question)+'</h3><div>'+q.options.map((o,i)=>'<button class="option" '+(submitted?'disabled':'')+' onclick="selectPracticeAnswer(\''+q.id+'\','+i+',this)">'+String.fromCharCode(65+i)+'. '+esc(o)+'</button>').join("")+'</div>'+(submitted?'<div class="explanation">'+esc(q.explanation||"No explanation has been added yet.")+'</div>':'<div class="answer-actions"><button class="btn primary" '+(selected===undefined?'disabled':'')+' onclick="submitPracticeAnswer(\''+q.id+'\',this)">Submit answer</button></div>')+'</article>';
