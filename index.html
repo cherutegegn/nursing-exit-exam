@@ -178,7 +178,7 @@ function renderYears(){
   let freeYear=Number(y)>=2015&&Number(y)<=2020;
   let locked=!studentHasPremiumAccess&&!currentAdmin&&!freeYear;
   let label=locked?'🔒 PREMIUM · Unlock required':(freeYear&&!studentHasPremiumAccess&&!currentAdmin?'First 5 free · rest Premium':'Full category available');
-  let lockMark=locked?'<span class="category-lock" aria-label="Locked premium category">🔒 PREMIUM</span>':(freeYear&&!studentHasPremiumAccess&&!currentAdmin?'<span class="category-free">5 FREE</span>':'<span class="category-free">AVAILABLE</span>');
+  let lockMark=locked?'<span class="category-lock" aria-label="Locked premium category">🔒 PREMIUM</span>':(freeYear&&!studentHasPremiumAccess&&!currentAdmin?'<span class="category-free">AVAILABLE</span>':'<span class="category-free">AVAILABLE</span>');
   return '<div class="year-card" onclick="filterYear('+Number(y)+')"><div class="category-card-top"><strong>'+esc(y)+'</strong>'+lockMark+'</div><small>'+count+' uploaded questions · '+label+'</small><div class="bar"><i style="width:'+(count?100:0)+'%"></i></div></div>';
  }).join("")||'<div class="empty">No published question categories yet.</div>';
  $("yearGrid").innerHTML=makeCards();
