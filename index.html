@@ -59,10 +59,10 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
  </div>
  <div class="section-head"><div><h2>Choose an exam year</h2><p>Select a year to practice its question bank.</p></div></div>
  <div class="years" id="yearGrid"></div>
- <div class="panel"><h2>Question bank</h2><p class="muted">The first 5 questions in each year from 2015–2020 are free. Premium unlocks all remaining questions.</p><button class="btn" onclick="showPage('practice')">Open question bank</button></div>
+ <div class="panel"><h2>Question bank</h2><p class="muted">Questions are available in each year from 2015–2020. Premium unlocks the remaining questions.</p><button class="btn" onclick="showPage('practice')">Open question bank</button></div>
 </section>
 <section id="practice" class="page hide">
- <div class="panel"><div class="eyebrow">Question practice</div><h2>Choose a question category</h2><p class="muted">Students can answer the first 5 questions in each year from 2015–2020 for free. The remaining questions require Premium access.</p>
+ <div class="panel"><div class="eyebrow">Question practice</div><h2>Choose a question category</h2><p class="muted">Questions are available in each year from 2015–2020. The remaining questions require Premium access.</p>
   <div class="years" id="practiceYearGrid"></div>
   <div id="practiceQuestionArea" class="hide">
    <div class="toolbar"><button class="btn" onclick="backToPracticeCategories()">← All categories</button></div>
@@ -177,7 +177,7 @@ function renderYears(){
   if(!count)count=questions.filter(q=>String(q.year)===y).length;
   let freeYear=Number(y)>=2015&&Number(y)<=2020;
   let locked=!studentHasPremiumAccess&&!currentAdmin&&!freeYear;
-  let label=locked?'🔒 PREMIUM · Unlock required':(freeYear&&!studentHasPremiumAccess&&!currentAdmin?'First 5 free · rest Premium':'Full category available');
+  let label=locked?'🔒 PREMIUM · Unlock required':(freeYear&&!studentHasPremiumAccess&&!currentAdmin?'AVAILABLE · rest Premium':'Full category available');
   let lockMark=locked?'<span class="category-lock" aria-label="Locked premium category">🔒 PREMIUM</span>':(freeYear&&!studentHasPremiumAccess&&!currentAdmin?'<span class="category-free">AVAILABLE</span>':'<span class="category-free">AVAILABLE</span>');
   return '<div class="year-card" onclick="filterYear('+Number(y)+')"><div class="category-card-top"><strong>'+esc(y)+'</strong>'+lockMark+'</div><small>'+count+' uploaded questions · '+label+'</small><div class="bar"><i style="width:'+(count?100:0)+'%"></i></div></div>';
  }).join("")||'<div class="empty">No published question categories yet.</div>';
@@ -211,7 +211,7 @@ function renderQuestions(){
  let hasLockedRemainder=!studentHasPremiumAccess&&!currentAdmin&&((selectedYear!==null&&selectedYear>=2015&&selectedYear<=2020&&questions.some(q=>Number(q.year)===selectedYear))||(year==="all"&&questions.some(q=>Number(q.year)>=2015&&Number(q.year)<=2020)));
  let lockedYears=questionCatalog.filter(x=>(year==="all"||String(x.year)===year)&&(subject==="all"||x.subject===subject)&&(!term||String(x.subject).toLowerCase().includes(term)||String(x.year).includes(term))&&(!studentHasPremiumAccess&&!currentAdmin&&(Number(x.year)<2015||Number(x.year)>2020)));
  let html=lockedYears.map(x=>'<article class="question"><div class="qmeta">'+esc(x.year)+' · '+esc(x.subject)+'</div><h3>🔒 Premium category</h3><p>'+Number(x.question_count||0)+' questions are available with Premium.</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></article>').join("");
- if(hasLockedRemainder) html+='<article class="question"><h3>🔒 Remaining questions are Premium</h3><p class="muted">You have access to the first 5 questions in this year. Subscribe to continue with the rest.</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></article>';
+ if(hasLockedRemainder) html+='<article class="question"><h3>🔒 Remaining questions are Premium</h3><p class="muted">Free questions are available in this year. Subscribe to continue with the rest.</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></article>';
  html+=list.map(q=>{
   let submitted=!!progress[q.id]?.submitted,selected=practiceSelections[q.id]??progress[q.id]?.selected;
   return '<article class="question" data-question-id="'+esc(q.id)+'"><div class="qmeta">'+q.year+' · '+esc(q.subject)+'</div><h3>'+esc(q.question)+'</h3><div>'+q.options.map((o,i)=>'<button class="option" onclick="selectPracticeAnswer(\''+q.id+'\','+i+',this)">'+String.fromCharCode(65+i)+'. '+esc(o)+'</button>').join("")+'</div>'+(submitted?'<div class="explanation">'+esc(q.explanation||"No explanation has been added yet.")+'</div>':'')+'<div class="answer-actions"><button class="btn primary" '+(selected===undefined?'disabled':'')+' onclick="submitPracticeAnswer(\''+q.id+'\',this)">'+(submitted?'Submit again':'Submit answer')+'</button></div></article>';
