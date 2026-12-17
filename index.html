@@ -42,7 +42,7 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
 </div></header>
 <main class="shell">
 <section id="about" class="page hide"><div class="panel" style="text-align:center"><div class="eyebrow">About Us</div><h2>About this platform</h2><img src="cheru-tegegn.jpg" alt="Cheru Tegegn" style="width:160px;height:160px;object-fit:cover;border-radius:50%;border:4px solid var(--green);margin:16px auto"><h3>Cheru Tegegn</h3><p class="credit">DEVELOPED AND DESIGNED BY CHERU TEGEGN</p><p class="muted">Nursing Exit Exam Preparations is a learning platform created to help nursing students prepare through practice questions, instant answer checking, detailed explanations and mock examinations.</p></div></section>
-<section id="account" class="page hide"><div class="panel"><div class="eyebrow">Student account</div><h2>Register or sign in</h2><div id="studentLoggedOut"><input id="studentName" placeholder="Full name"><input id="studentPhone" placeholder="Phone number"><input id="studentPassword" type="password" placeholder="Password (minimum 6 characters)"><div class="toolbar"><button class="btn primary" id="studentRegister">Create account</button><button class="btn" id="studentSignIn">Sign in</button></div><p id="studentAuthMessage" class="muted"></p></div><div id="studentLoggedIn" class="hide"><p id="studentWelcome"></p><h3 id="premiumStatus">Free account</h3><p id="premiumExpiry" class="muted"></p><h3>Unlock full question bank</h3><select id="premiumPlan"><option value="7">7 days — 100 ETB</option><option value="30">30 days — 200 ETB</option><option value="90">90 days — 400 ETB</option></select><p id="cbePaymentDetails" class="muted">CBE Birr details will appear here.</p><input id="paymentReference" placeholder="CBE Birr transaction reference"><label for="paymentScreenshot">Upload payment screenshot (JPG, PNG or WebP)</label><input id="paymentScreenshot" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn primary" id="submitPayment">Submit payment</button><p id="paymentMessage" class="muted"></p><h3>My payment requests</h3><div id="myPaymentRequests"></div><button class="btn" id="studentSignOut">Sign out</button></div></div></section>
+<section id="account" class="page hide"><div class="panel"><div class="eyebrow">Student account</div><h2>Register or sign in</h2><div id="studentLoggedOut"><input id="studentName" placeholder="Full name"><input id="studentPhone" placeholder="Phone number"><input id="studentPassword" type="password" placeholder="Password (minimum 6 characters)"><div class="toolbar"><button class="btn primary" id="studentRegister">Create account</button><button class="btn" id="studentSignIn">Sign in</button></div><p id="studentAuthMessage" class="muted"></p></div><div id="studentLoggedIn" class="hide"><p id="studentWelcome"></p><h3 id="premiumStatus">Free account</h3><p id="premiumExpiry" class="muted"></p><div class="question"><h3>Verify Student Portal account</h3><p class="muted">Already an active student in the Nursing Student Portal? Verify with your existing Student ID and Student Portal password to receive permanent Premium access.</p><input id="portalStudentId" inputmode="numeric" autocomplete="username" placeholder="Student Portal ID"><input id="portalStudentPassword" type="password" autocomplete="current-password" placeholder="Student Portal password"><button class="btn primary" id="verifyPortalStudent">Verify Student Portal</button><p id="portalVerificationMessage" class="muted" role="status"></p></div><h3>Unlock full question bank</h3><select id="premiumPlan"><option value="7">7 days — 100 ETB</option><option value="30">30 days — 200 ETB</option><option value="90">90 days — 400 ETB</option></select><p id="cbePaymentDetails" class="muted">CBE Birr details will appear here.</p><input id="paymentReference" placeholder="CBE Birr transaction reference"><label for="paymentScreenshot">Upload payment screenshot (JPG, PNG or WebP)</label><input id="paymentScreenshot" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn primary" id="submitPayment">Submit payment</button><p id="paymentMessage" class="muted"></p><h3>My payment requests</h3><div id="myPaymentRequests"></div><button class="btn" id="studentSignOut">Sign out</button></div></div></section>
 <section id="home" class="page">
  <div class="hero">
   <div class="hero-copy"><div class="eyebrow">Your nursing exam companion</div><h2>Prepare smarter.<br><span>Pass with confidence.</span></h2>
@@ -593,15 +593,21 @@ async function refreshStudentAccount(){
   await loadStudentMockExams();
   return;
  }
- const {data:profile}=await sb.from("student_profiles").select("full_name,premium_expires_at").eq("user_id",user.id).maybeSingle();
+ const {data:profile}=await sb.from("student_profiles").select("full_name,premium_expires_at,portal_student_id,portal_verified_at").eq("user_id",user.id).maybeSingle();
   const studentName=profile?.full_name||user.user_metadata?.full_name||user.email||"Student";
   $("studentWelcome").textContent="Welcome, "+studentName;
- const active=!!(profile?.premium_expires_at && new Date(profile.premium_expires_at)>new Date());
+ const portalVerified=!!(profile?.portal_student_id && profile?.portal_verified_at);
+ const paidPremium=!!(profile?.premium_expires_at && new Date(profile.premium_expires_at)>new Date());
+ const active=portalVerified||paidPremium;
  studentHasPremiumAccess=active;
  await loadSharedQuestions();
  await loadStudentMockExams();
- $("premiumStatus").textContent=active?"Premium access active":"Free account";
- $("premiumExpiry").textContent=active?"Expires: "+new Date(profile.premium_expires_at).toLocaleString():"Premium access begins after payment approval.";
+ $("premiumStatus").textContent=portalVerified?"Permanent Premium access (Student Portal verified)":active?"Premium access active":"Free account";
+ $("premiumExpiry").textContent=portalVerified?"Verified Student ID: "+esc(profile.portal_student_id)+" · Permanent access":paidPremium?"Expires: "+new Date(profile.premium_expires_at).toLocaleString():"Premium access begins after payment approval or Student Portal verification.";
+ $("portalStudentId").disabled=portalVerified;
+ $("portalStudentPassword").disabled=portalVerified;
+ $("verifyPortalStudent").disabled=portalVerified;
+ $("portalVerificationMessage").textContent=portalVerified?"Your Student Portal account is already verified. Permanent Premium access is active.":"";
  const {data:settings}=await sb.from("cbe_payment_settings").select("account_name,phone_number,instructions").eq("id",true).maybeSingle();
  $("cbePaymentDetails").textContent=settings?.phone_number?"CBE Birr: "+settings.phone_number+" | Account: "+settings.account_name+" | "+(settings.instructions||""):"Admin has not configured CBE Birr details yet.";
  const {data:requests}=await sb.from("premium_payment_requests").select("plan_days,amount_etb,transaction_reference,status,admin_note").order("created_at",{ascending:false});
@@ -663,6 +669,34 @@ $("studentSignIn").addEventListener("click",async()=>{
  const {error}=await sb.auth.signInWithPassword({email:studentLoginEmail(phone),password});
  msg.textContent=error?error.message:"Signed in successfully.";
  if(!error)await refreshStudentAccount();
+});
+$("verifyPortalStudent").addEventListener("click",async()=>{
+ const studentId=$("portalStudentId").value.trim();
+ const password=$("portalStudentPassword").value;
+ const message=$("portalVerificationMessage");
+ const button=$("verifyPortalStudent");
+ if(!/^[0-9]{1,30}$/.test(studentId)||!password){message.textContent="Enter your Student Portal ID and password.";return;}
+ button.disabled=true;
+ message.textContent="Checking your Student Portal account...";
+ try{
+  const {data,error}=await sb.functions.invoke("verify-student-portal",{body:{studentId,password}});
+  if(error)throw error;
+  if(!data||!data.success)throw new Error(data?.error||"Verification failed. Please try again.");
+  $("portalStudentPassword").value="";
+  message.textContent=data.message||"Verification successful.";
+  await refreshStudentAccount();
+ }catch(error){
+  let detail=error.message||"Please try again.";
+  try{
+   if(error.context&&typeof error.context.clone==="function"){
+    const raw=await error.context.clone().text();
+    if(raw){const payload=JSON.parse(raw);detail=payload.error||payload.message||raw;}
+   }
+  }catch(_){}
+  message.textContent="Verification failed: "+detail;
+ }finally{
+  button.disabled=false;
+ }
 });
 $("studentSignOut").addEventListener("click",async()=>{await sb.auth.signOut();await refreshStudentAccount();});
 $("submitPayment").addEventListener("click",async()=>{
