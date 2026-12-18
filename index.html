@@ -348,19 +348,25 @@ async function loadStudentMockExams(){
  }else{
   const {data:{user}}=await sb.auth.getUser();
   if(!user){list.innerHTML='<div class="empty">Please sign in to view your mock exams.</div>';return;}
-  const {data:profile,error:profileError}=await sb.from("student_profiles").select("premium_expires_at").eq("user_id",user.id).maybeSingle();
+  const {data:profile,error:profileError}=await sb.from("student_profiles").select("premium_expires_at,portal_student_id,portal_verified_at").eq("user_id",user.id).maybeSingle();
   if(profileError){list.textContent="Could not verify premium access: "+profileError.message;return;}
-  studentHasPremiumAccess=!!(profile?.premium_expires_at && new Date(profile.premium_expires_at)>new Date());
+  const portalVerified=!!(profile?.portal_student_id && profile?.portal_verified_at);
+  const paidPremium=!!(profile?.premium_expires_at && new Date(profile.premium_expires_at)>new Date());
+  studentHasPremiumAccess=portalVerified||paidPremium;
  }
- const catalog=await sb.rpc("get_mock_exam_catalog");
- if(catalog.error){list.textContent="Could not load exams: "+catalog.error.message;return;}
+ let catalogData=[];
+ if(!studentHasPremiumAccess){
+  const catalog=await sb.rpc("get_mock_exam_catalog");
+  if(!catalog.error)catalogData=catalog.data||[];
+  else console.warn("Mock exam catalog could not load:",catalog.error);
+ }
  let exams=[];
  const query=sb.from("nursing_mock_exams").select("id,title,description,duration_minutes,questions,is_premium").eq("published",true).order("created_at",{ascending:false});
  const result=studentHasPremiumAccess?await query:await query.eq("is_premium",false);
  if(result.error){list.textContent="Could not load exams: "+result.error.message;return;}
  exams=result.data||[];studentMockExams=exams;
  let html=exams.map(e=>'<div class="question"><h3>'+esc(e.title)+'</h3><p>'+esc(e.description||"")+'</p><p>'+e.questions.length+' questions · '+e.duration_minutes+' minutes · '+(e.is_premium?"Premium":"Free")+'</p><button class="btn primary" onclick="startPublishedExam(\''+e.id+'\')">Start exam</button></div>').join("");
- if(!studentHasPremiumAccess) html+=(catalog.data||[]).filter(e=>e.is_premium).map(e=>'<div class="question"><h3>🔒 '+esc(e.title)+'</h3><p>'+esc(e.description||"Premium practice exam")+'</p><p>Premium exam · '+e.duration_minutes+' minutes</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></div>').join("");
+ if(!studentHasPremiumAccess) html+=catalogData.filter(e=>e.is_premium).map(e=>'<div class="question"><h3>🔒 '+esc(e.title)+'</h3><p>'+esc(e.description||"Premium practice exam")+'</p><p>Premium exam · '+e.duration_minutes+' minutes</p><button class="btn primary" onclick="showPage(\'account\')">Unlock with Premium</button></div>').join("");
  list.innerHTML=html||'<div class="empty">No published practice exams yet.</div>';
 }
 async function startPublishedExam(id) {
@@ -372,12 +378,14 @@ async function startPublishedExam(id) {
   // stale in-memory list after account or subscription refreshes.
   const {data:{user}}=await sb.auth.getUser();
   if(!user){showPage("account");return;}
-  const {data:profile,error:profileError}=await sb.from("student_profiles").select("full_name,phone_number,premium_expires_at").eq("user_id",user.id).maybeSingle();
+  const {data:profile,error:profileError}=await sb.from("student_profiles").select("full_name,phone_number,premium_expires_at,portal_student_id,portal_verified_at").eq("user_id",user.id).maybeSingle();
   if(profileError){
     if(message)message.textContent="Could not verify your student account: "+profileError.message;
     return;
   }
-  studentHasPremiumAccess=!!(profile?.premium_expires_at && new Date(profile.premium_expires_at)>new Date());
+  const portalVerified=!!(profile?.portal_student_id && profile?.portal_verified_at);
+  const paidPremium=!!(profile?.premium_expires_at && new Date(profile.premium_expires_at)>new Date());
+  studentHasPremiumAccess=portalVerified||paidPremium;
 
   const {data:exam,error:examError}=await sb.from("nursing_mock_exams")
     .select("id,title,description,duration_minutes,questions,is_premium")
