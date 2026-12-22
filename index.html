@@ -37,7 +37,7 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
 <header><div class="shell top">
  <div class="brand"><div class="brand-mark">N</div><div><h1>Nursing Exit Exam Preparations</h1><small>Learn · Practice · Succeed</small></div></div>
  <nav aria-label="Main navigation">
-  <button class="active" data-page="home">Home</button><button data-page="about">About Us</button><button data-page="account">Student account</button><button data-page="practice">Practice</button><button data-page="tutor">AI Tutor</button><button data-page="mock">Mock exam</button><button data-page="progress">Progress</button><button data-page="admin" id="adminNav">Admin login</button>
+  <button class="active" data-page="home">Home</button><button data-page="study">Study Materials</button><button data-page="about">About Us</button><button data-page="account">Student account</button><button data-page="practice">Practice</button><button data-page="tutor">AI Tutor</button><button data-page="mock">Mock exam</button><button data-page="progress">Progress</button><button data-page="admin" id="adminNav">Admin login</button>
  </nav>
 </div></header>
 <main class="shell">
@@ -61,6 +61,25 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
  <div class="years" id="yearGrid"></div>
  <div class="panel"><h2>Question bank</h2><p class="muted">Questions are available in each year from 2015–2020. Premium unlocks the remaining questions.</p><button class="btn" onclick="showPage('practice')">Open question bank</button></div>
 </section>
+
+<section id="study" class="page hide">
+ <div class="panel">
+  <div class="eyebrow">Core nursing subjects</div><h2>📚 Nursing Study Materials</h2>
+  <p class="muted">Choose a subject to read organized notes and PDF study resources.</p>
+  <div class="years" id="studySubjectGrid">
+   <div class="year-card" onclick="openStudySubject('Fundamentals')"><strong style="font-size:25px">Fundamentals</strong><small>Fundamentals of Nursing</small><span class="muted">Open materials →</span></div>
+   <div class="year-card" onclick="openStudySubject('Medical-Surgical')"><strong style="font-size:25px">Medical-Surgical</strong><small>Medical-Surgical Nursing</small><span class="muted">Open materials →</span></div>
+   <div class="year-card" onclick="openStudySubject('Pediatrics')"><strong style="font-size:25px">Pediatrics</strong><small>Pediatric Nursing</small><span class="muted">Open materials →</span></div>
+   <div class="year-card" onclick="openStudySubject('Maternal Health')"><strong style="font-size:25px">Maternal Health</strong><small>Maternal Health Nursing</small><span class="muted">Open materials →</span></div>
+  </div>
+  <div id="studySubjectArea" class="hide">
+   <div class="toolbar"><button class="btn" onclick="backToStudySubjects()">← All subjects</button></div>
+   <h2 id="studySubjectTitle">Study materials</h2>
+   <div id="studyMaterialList"><div class="empty">Loading materials…</div></div>
+  </div>
+ </div>
+</section>
+
 <section id="practice" class="page hide">
  <div class="panel"><div class="eyebrow">Question practice</div><h2>Choose a question category</h2><p class="muted">Questions are available in each year from 2015–2020. The remaining questions require Premium access.</p>
   <div class="years" id="practiceYearGrid"></div>
@@ -100,7 +119,18 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
   <div id="adminLoggedOut"><label>Email <input id="adminEmail" type="email" autocomplete="username" placeholder="Administrator email"></label><label>Password <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Password"></label><div class="toolbar"><button class="btn primary" id="adminSignIn">Sign in</button></div><p class="muted" id="adminMessage" role="status"></p></div>
   <div id="adminLoggedIn" class="hide"><p id="adminWelcome" class="muted"></p><div class="toolbar"><button class="btn" id="adminSignOut">Sign out</button></div>
 <hr style="margin:30px 0;border-color:#29483c">
-<h3>CBE Birr payment settings</h3><input id="cbeAccountName" placeholder="CBE Birr account name"><input id="cbePhoneNumber" placeholder="CBE Birr phone number"><textarea id="cbeInstructions" placeholder="Payment instructions"></textarea><button class="btn" id="saveCbeSettings">Save payment details</button><p id="cbeAdminMessage"></p><h3>Student payment requests</h3><div id="adminPaymentRequests"></div><h3>📚 Practice Exam Management</h3>
+<h3>CBE Birr payment settings</h3><input id="cbeAccountName" placeholder="CBE Birr account name"><input id="cbePhoneNumber" placeholder="CBE Birr phone number"><textarea id="cbeInstructions" placeholder="Payment instructions"></textarea><button class="btn" id="saveCbeSettings">Save payment details</button><p id="cbeAdminMessage"></p><h3>Student payment requests</h3><div id="adminPaymentRequests"></div>
+<h3>📚 Study Materials Management</h3>
+<p class="muted">Choose a core subject, then write a note or upload a PDF for students to read.</p>
+<div class="toolbar"><select id="studyMaterialSubject"><option value="Fundamentals">Fundamentals of Nursing</option><option value="Medical-Surgical">Medical-Surgical Nursing</option><option value="Pediatrics">Pediatric Nursing</option><option value="Maternal Health">Maternal Health Nursing</option></select><select id="studyMaterialType"><option value="note">Written note</option><option value="pdf">PDF file</option></select></div>
+<input id="studyMaterialTitle" placeholder="Material title / chapter name" style="width:100%;padding:12px;margin:6px 0">
+<textarea id="studyMaterialContent" placeholder="Write your study note here…" style="width:100%;min-height:160px;padding:12px;margin:6px 0;background:#091e16;color:white;border:1px solid #29483c;border-radius:10px"></textarea>
+<label for="studyMaterialFile">Choose PDF file (for PDF materials)</label>
+<input id="studyMaterialFile" type="file" accept="application/pdf,.pdf" style="display:block;margin:8px 0">
+<div class="toolbar"><button class="btn primary" id="saveStudyMaterial">Publish material</button><button class="btn" id="cancelStudyMaterialEdit">Clear form</button></div>
+<p id="studyMaterialAdminMessage" class="muted" role="status"></p>
+<h3>Published Study Materials</h3><div id="adminStudyMaterialList"></div>
+<h3>📚 Practice Exam Management</h3>
 <p class="muted">Upload complete mock exams separately.</p>
 
 <input id="mockTitle" placeholder="Mock Exam 1"
@@ -156,7 +186,7 @@ let portalStudentVerified = false;
 let questionCatalog=[];
 async function loadSharedQuestions(){ if(!sb)return; const [q,cat]=await Promise.all([sb.rpc("get_accessible_nursing_questions"),sb.rpc("get_question_catalog")]); questionCatalog=cat.error?[]:(cat.data||[]); questions=q.error?[]:(q.data||[]); renderYears(); renderQuestions(); renderStats(); if(q.error){console.error("Question bank load failed:",q.error);$("questionList").innerHTML='<p class="muted">Question content could not load. Please contact the administrator.</p>';} if(cat.error){console.error("Question category catalog failed:",cat.error);if(!questionCatalog.length&&!questions.length){$("yearGrid").innerHTML='<div class="empty">Question categories could not load: '+esc(cat.error.message)+'</div>';}} }
 async function checkAdmin(){ if(!sb)return; const {data:{session}}=await sb.auth.getSession(); currentAdmin=session?.user||null; if(currentAdmin){const {data,error}=await sb.from("admin_users").select("user_id").eq("user_id",currentAdmin.id).maybeSingle(); if(error||!data)currentAdmin=null;} updateAdminUI(); }
-function updateAdminUI(){ const ok=!!currentAdmin; $("adminLoggedOut").classList.toggle("hide",ok);$("adminLoggedIn").classList.toggle("hide",!ok);$("adminNav").textContent="Admin"; if(ok){$("adminWelcome").textContent="Signed in as "+currentAdmin.email;loadAdminQuestions();loadAdminMockExams();loadAdminMockResults();loadCbeAdmin();} }
+function updateAdminUI(){ const ok=!!currentAdmin; $("adminLoggedOut").classList.toggle("hide",ok);$("adminLoggedIn").classList.toggle("hide",!ok);$("adminNav").textContent="Admin"; if(ok){$("adminWelcome").textContent="Signed in as "+currentAdmin.email;loadAdminQuestions();loadAdminStudyMaterials();loadAdminMockExams();loadAdminMockResults();loadCbeAdmin();} }
 async function loadAdminQuestions(){if(!currentAdmin)return;const {data,error}=await sb.from("nursing_questions").select("id,year,subject,topic,question,is_premium").order("year").order("created_at",{ascending:false});$("adminQuestionList").innerHTML=error?"Could not load questions.":(data||[]).map(q=>`<div class="question"><b>${q.year} · ${esc(q.subject)} · ${q.is_premium ? "PREMIUM" : "FREE"}</b><p>${esc(q.question)}</p><button class="btn" onclick="editQuestion('${q.id}')">Edit</button> <button class="btn" onclick="deleteQuestion('${q.id}')">Delete</button></div>`).join("")||"No uploaded questions yet.";}
 async function editQuestion(id){if(!currentAdmin)return;const {data:q,error:readError}=await sb.from("nursing_questions").select("*").eq("id",id).single();if(readError){alert(readError.message);return;}const question=prompt("Edit question text:",q.question);if(question===null)return;const explanation=prompt("Edit explanation:",q.explanation||"");if(explanation===null)return;const {error}=await sb.from("nursing_questions").update({question,explanation}).eq("id",id);if(error)alert("Update failed: "+error.message);else{await loadSharedQuestions();await loadAdminQuestions();}}
 async function deleteQuestion(id){if(!currentAdmin||!confirm("Delete this question permanently?"))return;const {error}=await sb.from("nursing_questions").delete().eq("id",id);$("uploadMessage").textContent=error?error.message:"Question deleted.";await loadSharedQuestions();await loadAdminQuestions();}
@@ -167,7 +197,7 @@ function save(){localStorage.setItem("neh-progress",JSON.stringify(progress));re
 function answeredIds(){return Object.keys(progress)}
 function renderStats(){let ids=answeredIds(),correct=ids.filter(id=>progress[id].correct).length; $("totalStat").textContent=questions.length;$("answeredStat").textContent=ids.length;$("accuracyStat").textContent=(ids.length?Math.round(correct/ids.length*100):0)+"%";$("pAnswered").textContent=ids.length;$("pCorrect").textContent=correct;$("pAccuracy").textContent=(ids.length?Math.round(correct/ids.length*100):0)+"%";$("pRemaining").textContent=Math.max(0,questions.length-ids.length);renderSubjectProgress()}
 async function requireStudentAccount(){if(currentAdmin)return true;if(!sb){showPage("account");return false;}const {data:{user}}=await sb.auth.getUser();if(user)return true;showPage("account");return false;}
-function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hide",p.id!==name));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));if(name==="admin")checkAdmin();if(name==="account")refreshStudentAccount();if(name==="practice")renderQuestions();if(name==="mock")loadStudentMockExams();if(name==="progress")renderStats();window.scrollTo({top:0,behavior:"smooth"})}
+function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hide",p.id!==name));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));if(name==="admin")checkAdmin();if(name==="account")refreshStudentAccount();if(name==="practice")renderQuestions();if(name==="study")backToStudySubjects();if(name==="mock")loadStudentMockExams();if(name==="progress")renderStats();window.scrollTo({top:0,behavior:"smooth"})}
 document.getElementById("adminNav").addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hide",p.id!=="admin"));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page==="admin"));checkAdmin();window.scrollTo({top:0,behavior:"smooth"});},true);
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{const page=b.dataset.page;if(page==="admin"){showPage("admin");return;}showPage(page);}));
 function renderYears(){
@@ -563,6 +593,131 @@ async function deleteMockExam(id) {
   if (error) alert(error.message);
   else await loadAdminMockExams();
 }function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+
+let activeStudySubject = "";
+let editingStudyMaterialId = null;
+const STUDY_BUCKET = "nursing-study-materials";
+function openStudySubject(subject){
+ activeStudySubject=subject;
+ $("studySubjectGrid").classList.add("hide");
+ $("studySubjectArea").classList.remove("hide");
+ $("studySubjectTitle").textContent=({Fundamentals:"Fundamentals of Nursing", "Medical-Surgical":"Medical-Surgical Nursing", Pediatrics:"Pediatric Nursing", "Maternal Health":"Maternal Health Nursing"})[subject]||subject;
+ loadStudyMaterials(subject);
+}
+function backToStudySubjects(){
+ activeStudySubject="";
+ $("studySubjectArea").classList.add("hide");
+ $("studySubjectGrid").classList.remove("hide");
+}
+async function loadStudyMaterials(subject){
+ const target=$("studyMaterialList");
+ if(!sb){target.innerHTML='<div class="empty">Study materials service is unavailable.</div>';return;}
+ const {data:{user}}=await sb.auth.getUser();
+ if(!user){target.innerHTML='<div class="empty">Please sign in to your student account to read study materials.</div><button class="btn primary" onclick="showPage(\'account\')">Sign in</button>';return;}
+ target.innerHTML='<div class="empty">Loading materials…</div>';
+ const {data,error}=await sb.from("nursing_study_materials").select("id,subject,title,material_type,content,file_path,created_at").eq("subject",subject).order("created_at",{ascending:false});
+ if(error){target.innerHTML='<div class="empty">Could not load study materials. Please contact the administrator.</div>';console.error("Study materials load error:",error);return;}
+ if(!data||!data.length){target.innerHTML='<div class="empty">No study materials have been published for this subject yet.</div>';return;}
+ const cards=[];
+ for(const item of data){
+  let body="";
+  if(item.material_type==="pdf"&&item.file_path){
+   const signed=await sb.storage.from(STUDY_BUCKET).createSignedUrl(item.file_path,3600);
+   body=signed.data?.signedUrl
+    ? '<iframe title="'+esc(item.title)+'" src="'+signed.data.signedUrl+'#toolbar=0&navpanes=0" style="width:100%;height:650px;border:1px solid var(--line);border-radius:12px;background:white"></iframe><p class="muted" style="font-size:12px">PDF preview · read online</p>'
+    : '<p class="muted">This PDF could not be opened. Please contact the administrator.</p>';
+  }else{
+   body='<div class="explanation" style="white-space:pre-wrap">'+esc(item.content||"")+'</div>';
+  }
+  const adminActions=currentAdmin?'<div class="toolbar"><button class="btn" onclick="editStudyMaterial(\''+item.id+'\')">Edit</button><button class="btn" onclick="deleteStudyMaterial(\''+item.id+'\')">Delete</button></div>':"";
+  cards.push('<article class="question"><div class="qmeta">'+(item.material_type==="pdf"?"PDF RESOURCE":"WRITTEN NOTE")+'</div><h3>'+esc(item.title)+'</h3>'+body+adminActions+'</article>');
+ }
+ target.innerHTML=cards.join("");
+}
+async function loadAdminStudyMaterials(){
+ if(!currentAdmin||!sb)return;
+ const target=$("adminStudyMaterialList");
+ const {data,error}=await sb.from("nursing_study_materials").select("id,subject,title,material_type,created_at").order("created_at",{ascending:false});
+ if(error){target.textContent="Could not load study materials: "+error.message;return;}
+ target.innerHTML=(data||[]).map(item=>'<div class="question"><b>'+esc(item.subject)+' · '+(item.material_type==="pdf"?"PDF":"Written note")+'</b><p>'+esc(item.title)+'</p><button class="btn" onclick="editStudyMaterial(\''+item.id+'\')">Edit</button> <button class="btn" onclick="deleteStudyMaterial(\''+item.id+'\')">Delete</button></div>').join("")||'<div class="empty">No study materials published yet.</div>';
+}
+function clearStudyMaterialForm(){
+ editingStudyMaterialId=null;
+ $("studyMaterialTitle").value="";
+ $("studyMaterialContent").value="";
+ $("studyMaterialFile").value="";
+ $("studyMaterialType").value="note";
+ $("studyMaterialSubject").value="Fundamentals";
+ $("saveStudyMaterial").textContent="Publish material";
+ $("studyMaterialAdminMessage").textContent="";
+}
+async function editStudyMaterial(id){
+ if(!currentAdmin)return;
+ const {data,error}=await sb.from("nursing_study_materials").select("*").eq("id",id).single();
+ if(error){$("studyMaterialAdminMessage").textContent=error.message;return;}
+ editingStudyMaterialId=id;
+ $("studyMaterialSubject").value=data.subject;
+ $("studyMaterialTitle").value=data.title;
+ $("studyMaterialType").value=data.material_type;
+ $("studyMaterialContent").value=data.content||"";
+ $("studyMaterialFile").value="";
+ $("saveStudyMaterial").textContent="Save changes";
+ $("studyMaterialAdminMessage").textContent="Editing: "+data.title+". For a PDF, choose a new file only if you want to replace it.";
+ $("studyMaterialTitle").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function deleteStudyMaterial(id){
+ if(!currentAdmin||!confirm("Delete this study material?"))return;
+ const {data,error:readError}=await sb.from("nursing_study_materials").select("file_path").eq("id",id).single();
+ if(readError){$("studyMaterialAdminMessage").textContent=readError.message;return;}
+ const {error}=await sb.from("nursing_study_materials").delete().eq("id",id);
+ if(error){$("studyMaterialAdminMessage").textContent="Delete failed: "+error.message;return;}
+ if(data?.file_path)await sb.storage.from(STUDY_BUCKET).remove([data.file_path]);
+ $("studyMaterialAdminMessage").textContent="Study material deleted.";
+ await loadAdminStudyMaterials();
+ if(activeStudySubject)await loadStudyMaterials(activeStudySubject);
+}
+async function saveStudyMaterial(){
+ if(!currentAdmin)return;
+ const subject=$("studyMaterialSubject").value;
+ const title=$("studyMaterialTitle").value.trim();
+ const type=$("studyMaterialType").value;
+ const content=$("studyMaterialContent").value.trim();
+ const file=$("studyMaterialFile").files[0];
+ const msg=$("studyMaterialAdminMessage");
+ if(!title){msg.textContent="Enter a title for this material.";return;}
+ if(type==="note"&&!content){msg.textContent="Write the note before publishing.";return;}
+ if(type==="pdf"&&!file&&!editingStudyMaterialId){msg.textContent="Choose a PDF file to upload.";return;}
+ if(type==="pdf"&&file&&(file.type!=="application/pdf"||file.size>30*1024*1024)){msg.textContent="Choose a PDF file under 30 MB.";return;}
+ if(type==="note"&&file){msg.textContent="Remove the selected file or choose PDF file type.";return;}
+ const button=$("saveStudyMaterial");button.disabled=true;msg.textContent="Saving study material…";
+ try{
+  let oldPath=null;
+  if(editingStudyMaterialId){
+   const {data:old}=await sb.from("nursing_study_materials").select("file_path").eq("id",editingStudyMaterialId).single();
+   oldPath=old?.file_path||null;
+  }
+  let filePath=type==="pdf"?oldPath:null;
+  if(type==="pdf"&&file){
+   filePath=currentAdmin.id+"/"+crypto.randomUUID()+".pdf";
+   const upload=await sb.storage.from(STUDY_BUCKET).upload(filePath,file,{contentType:"application/pdf",upsert:false});
+   if(upload.error)throw upload.error;
+  }
+  const payload={subject,title,material_type:type,content:type==="note"?content:null,file_path:filePath,updated_at:new Date().toISOString()};
+  const result=editingStudyMaterialId
+   ? await sb.from("nursing_study_materials").update(payload).eq("id",editingStudyMaterialId)
+   : await sb.from("nursing_study_materials").insert(payload);
+  if(result.error)throw result.error;
+  if(oldPath&&oldPath!==filePath)await sb.storage.from(STUDY_BUCKET).remove([oldPath]);
+  msg.textContent=editingStudyMaterialId?"Study material updated successfully.":"Study material published successfully.";
+  clearStudyMaterialForm();
+  await loadAdminStudyMaterials();
+  if(activeStudySubject)await loadStudyMaterials(activeStudySubject);
+ }catch(error){msg.textContent="Could not save material: "+(error.message||"Please try again.");}
+ finally{button.disabled=false;}
+}
+$("saveStudyMaterial")?.addEventListener("click",saveStudyMaterial);
+$("cancelStudyMaterialEdit")?.addEventListener("click",clearStudyMaterialForm);
 
 async function askNursingTutor(){
  const question=$("tutorQuestion").value.trim();
