@@ -616,35 +616,58 @@ async function initStudyPdfReader(containerId,url){
  if(!host)return;
  if(!window.pdfjsLib){host.innerHTML='<div class="empty">Online PDF reader could not load. Please refresh and try again.</div>';return;}
  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
- host.innerHTML='<div class="study-pdf-pages" style="display:flex;flex-direction:column;gap:12px"></div>';
- const pagesHost=host.querySelector(".study-pdf-pages");
+ host.innerHTML='<div class="empty">Opening PDF…</div>';
  try{
-  const response=await fetch(url,{mode:"cors",credentials:"omit",cache:"no-store"});
-  if(!response.ok)throw new Error("PDF request failed ("+response.status+").");
-  const bytes=new Uint8Array(await response.arrayBuffer());
-  const pdf=await pdfjsLib.getDocument({data:bytes}).promise;
+  const loadingTask=pdfjsLib.getDocument({url,disableAutoFetch:false,disableStream:false,rangeChunkSize:65536});
+  const pdf=await loadingTask.promise;
+  host.innerHTML='<div class="study-pdf-pages" style="display:flex;flex-direction:column;gap:12px"></div>';
+  const pagesHost=host.querySelector(".study-pdf-pages");
+  const width=Math.max(260,Math.min(host.clientWidth-16,850));
+  const ratio=Math.min(window.devicePixelRatio||1,1.5);
+  const pending=[];
   for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
-   const page=await pdf.getPage(pageNo);
-   const base=page.getViewport({scale:1});
-   const width=Math.max(260,Math.min(host.clientWidth-16,1000));
-   const viewport=page.getViewport({scale:width/base.width});
-   const ratio=Math.min(window.devicePixelRatio||1,2);
-   const canvas=document.createElement("canvas");
-   canvas.width=Math.floor(viewport.width*ratio);
-   canvas.height=Math.floor(viewport.height*ratio);
-   canvas.style.width="100%";
-   canvas.style.height="auto";
-   canvas.style.display="block";
-   canvas.style.background="#fff";
-   canvas.style.borderRadius="5px";
-   canvas.style.boxShadow="0 1px 5px #0003";
-   canvas.addEventListener("contextmenu",e=>e.preventDefault());
-   pagesHost.appendChild(canvas);
-   const ctx=canvas.getContext("2d",{alpha:false});
-   await page.render({canvasContext:ctx,viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0],background:"#ffffff"}).promise;
+   const placeholder=document.createElement("div");
+   placeholder.style.cssText="width:100%;min-height:420px;background:#fff;border-radius:5px;box-shadow:0 1px 5px #0003;display:grid;place-items:center;color:#555";
+   placeholder.textContent="Loading page "+pageNo+"…";
+   pagesHost.appendChild(placeholder);
+   pending.push({pageNo,placeholder,started:false});
+  }
+  async function renderPage(entry){
+   if(entry.started)return;
+   entry.started=true;
+   try{
+    const page=await pdf.getPage(entry.pageNo);
+    const base=page.getViewport({scale:1});
+    const viewport=page.getViewport({scale:width/base.width});
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.floor(viewport.width*ratio);
+    canvas.height=Math.floor(viewport.height*ratio);
+    canvas.style.cssText="width:100%;height:auto;display:block;background:#fff;border-radius:5px";
+    canvas.addEventListener("contextmenu",e=>e.preventDefault());
+    const ctx=canvas.getContext("2d",{alpha:false});
+    entry.placeholder.replaceChildren(canvas);
+    await page.render({canvasContext:ctx,viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0],background:"#ffffff"}).promise;
+  }catch(error){
+    entry.placeholder.textContent="Could not render page "+entry.pageNo+". Scroll or refresh to retry.";
+    console.error("PDF page render error:",error);
+  }
+  }
+  if("IntersectionObserver" in window){
+   const observer=new IntersectionObserver(entries=>{
+    for(const item of entries){
+     if(item.isIntersecting){
+      const entry=pending.find(p=>p.placeholder===item.target);
+      if(entry)renderPage(entry);
+      observer.unobserve(item.target);
+     }
+    }
+   },{rootMargin:"900px 0px"});
+   pending.forEach(entry=>observer.observe(entry.placeholder));
+  }else{
+   for(const entry of pending)await renderPage(entry);
   }
  }catch(error){
-  host.innerHTML='<div class="empty">Unable to display this PDF online. Please refresh and try again. ('+esc(error.message||"Reader error")+')</div>';
+  host.innerHTML='<div class="empty">Unable to display this PDF. Please refresh and try again. ('+esc(error.message||"Reader error")+')</div>';
   console.error("Online PDF reader error:",error);
  }
 }
