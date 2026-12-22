@@ -677,28 +677,27 @@ async function loadStudyMaterials(subject){
  const {data:{user}}=await sb.auth.getUser();
  if(!user){target.innerHTML='<div class="empty">Please sign in to your student account to read study materials.</div><button class="btn primary" onclick="showPage(\'account\')">Sign in</button>';return;}
  target.innerHTML='<div class="empty">Loading materials…</div>';
- const {data,error}=await sb.from("nursing_study_materials").select("id,subject,title,material_type,content,file_path,created_at").eq("subject",subject).order("created_at",{ascending:false});
+ const {data,error}=await sb.from("nursing_study_materials").select("id,subject,title,material_type,created_at").eq("subject",subject).order("created_at",{ascending:false});
  if(error){target.innerHTML='<div class="empty">Could not load study materials. Please contact the administrator.</div>';console.error("Study materials load error:",error);return;}
  if(!data||!data.length){target.innerHTML='<div class="empty">No study materials have been published for this subject yet.</div>';return;}
- const cards=[];
- const pdfReaders=[];
- for(const item of data){
-  let body="";
-  if(item.material_type==="pdf"&&item.file_path){
-   const signed=await sb.storage.from(STUDY_BUCKET).createSignedUrl(item.file_path,3600);
-   if(signed.data?.signedUrl){
-    const readerId="study-pdf-"+item.id;
-    body='<div id="'+readerId+'" class="study-pdf-reader"><div class="empty">Preparing online PDF reader…</div></div><p class="muted" style="font-size:12px">Online reading only · use the page controls to continue.</p>';
-    pdfReaders.push({id:readerId,url:signed.data.signedUrl});
-   }else body='<p class="muted">This PDF could not be opened. Please contact the administrator.</p>';
-  }else{
-   body='<div class="explanation" style="white-space:pre-wrap">'+esc(item.content||"")+'</div>';
-  }
-  const adminActions=currentAdmin?'<div class="toolbar"><button class="btn" onclick="editStudyMaterial(\''+item.id+'\')">Edit</button><button class="btn" onclick="deleteStudyMaterial(\''+item.id+'\')">Delete</button></div>':"";
-  cards.push('<article class="question"><div class="qmeta">'+(item.material_type==="pdf"?"PDF RESOURCE":"WRITTEN NOTE")+'</div><h3>'+esc(item.title)+'</h3>'+body+adminActions+'</article>');
- }
- target.innerHTML=cards.join("");
- for(const reader of pdfReaders) initStudyPdfReader(reader.id,reader.url);
+ target.innerHTML='<div class="eyebrow">Choose a material to read</div>'+data.map(item=>{
+  const adminActions=currentAdmin?'<button class="btn" onclick="editStudyMaterial(\''+item.id+'\')">Edit</button> <button class="btn" onclick="deleteStudyMaterial(\''+item.id+'\')">Delete</button>':"";
+  return '<article class="question"><div class="qmeta">'+(item.material_type==="pdf"?"PDF RESOURCE":"WRITTEN NOTE")+'</div><h3>'+esc(item.title)+'</h3><div class="toolbar"><button class="btn primary" onclick="openStudyMaterial(\''+item.id+'\')">Read '+(item.material_type==="pdf"?"PDF":"note")+'</button>'+adminActions+'</div></article>';
+ }).join("");
+}
+async function openStudyMaterial(id){
+ const target=$("studyMaterialList");
+ target.innerHTML='<div class="empty">Opening material…</div>';
+ const {data:item,error}=await sb.from("nursing_study_materials").select("id,subject,title,material_type,content,file_path").eq("id",id).single();
+ if(error||!item){target.innerHTML='<div class="empty">Could not open this material. Please try again.</div><button class="btn" onclick="loadStudyMaterials(\''+currentStudySubject+'\')">Back to materials</button>';return;}
+ let body="";
+ if(item.material_type==="pdf"&&item.file_path){
+  const signed=await sb.storage.from(STUDY_BUCKET).createSignedUrl(item.file_path,3600);
+  if(signed.data?.signedUrl)body='<div id="study-pdf-selected" class="study-pdf-reader"><div class="empty">Preparing online reader…</div></div><p class="muted" style="font-size:12px">Online reading only · scroll to read all pages.</p>';
+  else body='<div class="empty">This PDF could not be opened. Please contact the administrator.</div>';
+ }else body='<div class="explanation" style="white-space:pre-wrap">'+esc(item.content||"")+'</div>';
+ target.innerHTML='<div class="toolbar"><button class="btn" onclick="loadStudyMaterials(\''+item.subject+'\')">← Back to materials</button></div><article class="question"><div class="qmeta">'+(item.material_type==="pdf"?"PDF RESOURCE":"WRITTEN NOTE")+'</div><h3>'+esc(item.title)+'</h3>'+body+'</article>';
+ if(item.material_type==="pdf"&&item.file_path&&signed.data?.signedUrl)initStudyPdfReader("study-pdf-selected",signed.data.signedUrl);
 }
 async function loadAdminStudyMaterials(){
  if(!currentAdmin||!sb)return;
