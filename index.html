@@ -616,30 +616,37 @@ async function initStudyPdfReader(containerId,url){
  if(!host)return;
  if(!window.pdfjsLib){host.innerHTML='<div class="empty">Online PDF reader could not load. Please refresh and try again.</div>';return;}
  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
- host.innerHTML='<div class="toolbar" style="align-items:center"><button class="btn" type="button" data-pdf-prev>Previous</button><span class="muted" data-pdf-page>Page 1</span><button class="btn" type="button" data-pdf-next>Next</button></div><div style="overflow:auto;background:#e8e8e8;padding:8px;border-radius:10px;text-align:center"><canvas style="max-width:100%;height:auto;user-select:none;-webkit-user-select:none"></canvas></div>';
- const canvas=host.querySelector("canvas"),ctx=canvas.getContext("2d"),prev=host.querySelector("[data-pdf-prev]"),next=host.querySelector("[data-pdf-next]"),label=host.querySelector("[data-pdf-page]");
+ host.innerHTML='<div class="study-pdf-pages" style="display:flex;flex-direction:column;gap:12px"></div>';
+ const pagesHost=host.querySelector(".study-pdf-pages");
  try{
-  const pdf=await pdfjsLib.getDocument({url, disableRange:true, disableStream:true}).promise;
-  let pageNo=1,renderTask=null;
-  async function draw(){
-   if(renderTask){try{renderTask.cancel();}catch(_){}}
+  const response=await fetch(url,{mode:"cors",credentials:"omit",cache:"no-store"});
+  if(!response.ok)throw new Error("PDF request failed ("+response.status+").");
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  const pdf=await pdfjsLib.getDocument({data:bytes}).promise;
+  for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
    const page=await pdf.getPage(pageNo);
    const base=page.getViewport({scale:1});
-   const width=Math.max(280,Math.min(host.clientWidth-24,900));
+   const width=Math.max(260,Math.min(host.clientWidth-16,1000));
    const viewport=page.getViewport({scale:width/base.width});
-   const ratio=window.devicePixelRatio||1;
-   canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);
-   canvas.style.width=Math.floor(viewport.width)+"px";canvas.style.height=Math.floor(viewport.height)+"px";
-   renderTask=page.render({canvasContext:ctx,viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0]});
-   await renderTask.promise;
-   label.textContent="Page "+pageNo+" of "+pdf.numPages;
-   prev.disabled=pageNo<=1;next.disabled=pageNo>=pdf.numPages;
+   const ratio=Math.min(window.devicePixelRatio||1,2);
+   const canvas=document.createElement("canvas");
+   canvas.width=Math.floor(viewport.width*ratio);
+   canvas.height=Math.floor(viewport.height*ratio);
+   canvas.style.width="100%";
+   canvas.style.height="auto";
+   canvas.style.display="block";
+   canvas.style.background="#fff";
+   canvas.style.borderRadius="5px";
+   canvas.style.boxShadow="0 1px 5px #0003";
+   canvas.addEventListener("contextmenu",e=>e.preventDefault());
+   pagesHost.appendChild(canvas);
+   const ctx=canvas.getContext("2d",{alpha:false});
+   await page.render({canvasContext:ctx,viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0],background:"#ffffff"}).promise;
   }
-  prev.addEventListener("click",()=>{if(pageNo>1){pageNo--;draw().catch(()=>{});}});
-  next.addEventListener("click",()=>{if(pageNo<pdf.numPages){pageNo++;draw().catch(()=>{});}});
-  canvas.addEventListener("contextmenu",e=>e.preventDefault());
-  await draw();
- }catch(error){host.innerHTML='<div class="empty">Unable to display this PDF. Please contact the administrator.</div>';console.error("Online PDF reader error:",error);}
+ }catch(error){
+  host.innerHTML='<div class="empty">Unable to display this PDF online. Please refresh and try again. ('+esc(error.message||"Reader error")+')</div>';
+  console.error("Online PDF reader error:",error);
+ }
 }
 async function loadStudyMaterials(subject){
  const target=$("studyMaterialList");
