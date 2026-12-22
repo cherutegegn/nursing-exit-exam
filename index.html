@@ -10,6 +10,7 @@
 <meta property="og:site_name" content="Nursing Exit Exam Preparations"/>
 <meta property="og:description" content="Practice nursing exit exam questions by year, review explanations and take mock exams."/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 :root{--bg:#081a14;--panel:#10271f;--panel2:#163329;--line:#29483c;--green:#54d6a7;--green2:#1b9b70;--text:#eef8f2;--muted:#a8beb3;--gold:#f4c95d;--red:#ff7777;--shadow:0 16px 45px #0005}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#164d3a 0,transparent 35%),var(--bg);color:var(--text);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -610,6 +611,36 @@ function backToStudySubjects(){
  $("studySubjectArea").classList.add("hide");
  $("studySubjectGrid").classList.remove("hide");
 }
+async function initStudyPdfReader(containerId,url){
+ const host=$(containerId);
+ if(!host)return;
+ if(!window.pdfjsLib){host.innerHTML='<div class="empty">Online PDF reader could not load. Please refresh and try again.</div>';return;}
+ pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+ host.innerHTML='<div class="toolbar" style="align-items:center"><button class="btn" type="button" data-pdf-prev>Previous</button><span class="muted" data-pdf-page>Page 1</span><button class="btn" type="button" data-pdf-next>Next</button></div><div style="overflow:auto;background:#e8e8e8;padding:8px;border-radius:10px;text-align:center"><canvas style="max-width:100%;height:auto;user-select:none;-webkit-user-select:none"></canvas></div>';
+ const canvas=host.querySelector("canvas"),ctx=canvas.getContext("2d"),prev=host.querySelector("[data-pdf-prev]"),next=host.querySelector("[data-pdf-next]"),label=host.querySelector("[data-pdf-page]");
+ try{
+  const pdf=await pdfjsLib.getDocument({url, disableRange:true, disableStream:true}).promise;
+  let pageNo=1,renderTask=null;
+  async function draw(){
+   if(renderTask){try{renderTask.cancel();}catch(_){}}
+   const page=await pdf.getPage(pageNo);
+   const base=page.getViewport({scale:1});
+   const width=Math.max(280,Math.min(host.clientWidth-24,900));
+   const viewport=page.getViewport({scale:width/base.width});
+   const ratio=window.devicePixelRatio||1;
+   canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);
+   canvas.style.width=Math.floor(viewport.width)+"px";canvas.style.height=Math.floor(viewport.height)+"px";
+   renderTask=page.render({canvasContext:ctx,viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0]});
+   await renderTask.promise;
+   label.textContent="Page "+pageNo+" of "+pdf.numPages;
+   prev.disabled=pageNo<=1;next.disabled=pageNo>=pdf.numPages;
+  }
+  prev.addEventListener("click",()=>{if(pageNo>1){pageNo--;draw().catch(()=>{});}});
+  next.addEventListener("click",()=>{if(pageNo<pdf.numPages){pageNo++;draw().catch(()=>{});}});
+  canvas.addEventListener("contextmenu",e=>e.preventDefault());
+  await draw();
+ }catch(error){host.innerHTML='<div class="empty">Unable to display this PDF. Please contact the administrator.</div>';console.error("Online PDF reader error:",error);}
+}
 async function loadStudyMaterials(subject){
  const target=$("studyMaterialList");
  if(!sb){target.innerHTML='<div class="empty">Study materials service is unavailable.</div>';return;}
@@ -620,13 +651,16 @@ async function loadStudyMaterials(subject){
  if(error){target.innerHTML='<div class="empty">Could not load study materials. Please contact the administrator.</div>';console.error("Study materials load error:",error);return;}
  if(!data||!data.length){target.innerHTML='<div class="empty">No study materials have been published for this subject yet.</div>';return;}
  const cards=[];
+ const pdfReaders=[];
  for(const item of data){
   let body="";
   if(item.material_type==="pdf"&&item.file_path){
    const signed=await sb.storage.from(STUDY_BUCKET).createSignedUrl(item.file_path,3600);
-   body=signed.data?.signedUrl
-    ? '<iframe title="'+esc(item.title)+'" src="'+signed.data.signedUrl+'#toolbar=0&navpanes=0" style="width:100%;height:650px;border:1px solid var(--line);border-radius:12px;background:white"></iframe><p class="muted" style="font-size:12px">PDF preview · read online</p>'
-    : '<p class="muted">This PDF could not be opened. Please contact the administrator.</p>';
+   if(signed.data?.signedUrl){
+    const readerId="study-pdf-"+item.id;
+    body='<div id="'+readerId+'" class="study-pdf-reader"><div class="empty">Preparing online PDF reader…</div></div><p class="muted" style="font-size:12px">Online reading only · use the page controls to continue.</p>';
+    pdfReaders.push({id:readerId,url:signed.data.signedUrl});
+   }else body='<p class="muted">This PDF could not be opened. Please contact the administrator.</p>';
   }else{
    body='<div class="explanation" style="white-space:pre-wrap">'+esc(item.content||"")+'</div>';
   }
@@ -634,6 +668,7 @@ async function loadStudyMaterials(subject){
   cards.push('<article class="question"><div class="qmeta">'+(item.material_type==="pdf"?"PDF RESOURCE":"WRITTEN NOTE")+'</div><h3>'+esc(item.title)+'</h3>'+body+adminActions+'</article>');
  }
  target.innerHTML=cards.join("");
+ for(const reader of pdfReaders) initStudyPdfReader(reader.id,reader.url);
 }
 async function loadAdminStudyMaterials(){
  if(!currentAdmin||!sb)return;
