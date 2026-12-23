@@ -698,7 +698,7 @@ async function openStudyMaterial(id){
  }else body='<div class="explanation" style="white-space:pre-wrap">'+esc(item.content||"")+'</div>';
  target.innerHTML='<div class="toolbar"><button class="btn" onclick="loadStudyMaterials(\''+item.subject+'\')">← Back to materials</button></div><article class="question"><div class="qmeta">'+(item.material_type==="pdf"?"PDF RESOURCE":"WRITTEN NOTE")+'</div><h3>'+esc(item.title)+'</h3>'+body+'</article>';
  if(item.material_type==="pdf"&&item.file_path&&signed.data?.signedUrl)initStudyPdfReader("study-pdf-selected",signed.data.signedUrl);
- if(item.material_type==="ppt"&&item.file_path&&signed.data?.signedUrl){const host=$("study-pdf-selected");if(host)host.innerHTML="<p class=muted>PowerPoint online preview is loading…</p><iframe title=\\"PowerPoint presentation\\" src=\\"https://view.officeapps.live.com/op/embed.aspx?src="+encodeURIComponent(signed.data.signedUrl)+"\\" style=\\"width:100%;height:75vh;min-height:500px;border:0;background:white\\"></iframe>";}
+ if(item.material_type==="ppt"&&item.file_path&&signed.data?.signedUrl){const host=$("study-pdf-selected");if(host)host.innerHTML='<p class="muted">PowerPoint online preview is loading…</p><iframe title="PowerPoint presentation" src="https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(signed.data.signedUrl)+'" style="width:100%;height:75vh;min-height:500px;border:0;background:white"></iframe>';}
 }
 async function loadAdminStudyMaterials(){
  if(!currentAdmin||!sb)return;
