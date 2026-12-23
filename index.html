@@ -656,7 +656,7 @@ async function initStudyPptReader(containerId,url){
   if(!window.PPTXjs||!window.PPTXjs.PptxViewer)throw new Error("PowerPoint reader library did not load. Refresh and try again.");
   const viewer=new window.PPTXjs.PptxViewer("#study-ppt-slides",{
    mode:"list",
-   scale:"fit",
+   scale:0.73,
    mediaProcess:false,
    keyboard:false,
    slideshow:{autoplay:false,loop:false,random:false,transition:"none",transitionDuration:0}
