@@ -620,9 +620,10 @@ function backToStudySubjects(){
 async function initStudyPdfReader(containerId,url){
  const host=$(containerId);
  if(!host)return;
- // Force inline presentation instead of an attachment/download response.
- const inlineUrl=url+(url.includes("?")?"&":"?")+"response-content-disposition=inline";
- host.innerHTML='<iframe title="PDF study material" src="'+inlineUrl+'#toolbar=1&navpanes=0&scrollbar=1&view=FitH" style="display:block;width:100%;height:85vh;min-height:680px;border:0;border-radius:8px;background:#fff" loading="eager" allow="fullscreen"></iframe>';
+ // Keep the signed storage URL inside the page. Do not add a download or
+ // response-content-disposition query parameter: those can trigger Android downloads.
+ const cleanUrl=String(url||"").replace(/([?&])download(?:=[^&]*)?(&|$)/i,(m,a,b)=>b==="&"?a:"").replace(/[?&]$/,"");
+ host.innerHTML='<iframe title="PDF study material" src="'+cleanUrl+'#toolbar=0&navpanes=0&scrollbar=1&view=FitH" style="display:block;width:100%;height:85vh;min-height:680px;border:0;border-radius:8px;background:#fff;overflow:auto" loading="eager" allow="fullscreen"></iframe>';
 }
 async function initStudyPptReader(containerId,url){
  // PowerPoint uploads are displayed from their companion PDF in the same vertical reader.
@@ -650,7 +651,7 @@ async function openStudyMaterial(id){
  let body="";
  let signedUrl="";
  if((item.material_type==="pdf"||item.material_type==="ppt")&&item.file_path){
-  const {data:signedData,error:signedError}=await sb.storage.from(STUDY_BUCKET).createSignedUrl(item.file_path,3600);
+  const {data:signedData,error:signedError}=await sb.storage.from(STUDY_BUCKET).createSignedUrl(item.file_path,3600,{download:false});
   signedUrl=signedData?.signedUrl||"";
   if(signedUrl)body='<div id="study-pdf-selected" class="study-pdf-reader"><div class="empty">Opening file…</div></div><p class="muted" style="font-size:12px">Online reading only · scroll to read all pages.</p>';
   else body='<div class="empty">This file could not be opened. '+esc(signedError?.message||"Please try again.")+'</div>';
