@@ -718,14 +718,16 @@ async function openStudyMaterial(id){
  const {data:item,error}=await sb.from("nursing_study_materials").select("id,subject,title,material_type,content,file_path").eq("id",id).single();
  if(error||!item){target.innerHTML='<div class="empty">Could not open this material. Please try again.</div><button class="btn" onclick="loadStudyMaterials(\''+currentStudySubject+'\')">Back to materials</button>';return;}
  let body="";
+ let signedUrl="";
  if((item.material_type==="pdf"||item.material_type==="ppt")&&item.file_path){
-  const signed=await sb.storage.from(STUDY_BUCKET).createSignedUrl(item.file_path,3600);
-  if(signed.data?.signedUrl)body='<div id="study-pdf-selected" class="study-pdf-reader"><div class="empty">Preparing online reader…</div></div><p class="muted" style="font-size:12px">Online reading only · scroll to read all pages.</p>';
-  else body='<div class="empty">This PDF could not be opened. Please contact the administrator.</div>';
+  const {data:signedData,error:signedError}=await sb.storage.from(STUDY_BUCKET).createSignedUrl(item.file_path,3600);
+  signedUrl=signedData?.signedUrl||"";
+  if(signedUrl)body='<div id="study-pdf-selected" class="study-pdf-reader"><div class="empty">Opening file…</div></div><p class="muted" style="font-size:12px">Online reading only · scroll to read all pages.</p>';
+  else body='<div class="empty">This file could not be opened. '+esc(signedError?.message||"Please try again.")+'</div>';
  }else body='<div class="explanation" style="white-space:pre-wrap">'+esc(item.content||"")+'</div>';
  target.innerHTML='<div class="toolbar"><button class="btn" onclick="loadStudyMaterials(\''+item.subject+'\')">← Back to materials</button></div><article class="question"><div class="qmeta">'+(item.material_type==="pdf"?"PDF RESOURCE":item.material_type==="ppt"?"POWERPOINT PRESENTATION":"WRITTEN NOTE")+'</div><h3>'+esc(item.title)+'</h3>'+body+'</article>';
- if(item.material_type==="pdf"&&item.file_path&&signed.data?.signedUrl)initStudyPdfReader("study-pdf-selected",signed.data.signedUrl);
- if(item.material_type==="ppt"&&item.file_path&&signed.data?.signedUrl)initStudyPptReader("study-pdf-selected",signed.data.signedUrl);
+ if(item.material_type==="pdf"&&signedUrl)initStudyPdfReader("study-pdf-selected",signedUrl);
+ if(item.material_type==="ppt"&&signedUrl)initStudyPptReader("study-pdf-selected",signedUrl);
 }
 async function loadAdminStudyMaterials(){
  if(!currentAdmin||!sb)return;
