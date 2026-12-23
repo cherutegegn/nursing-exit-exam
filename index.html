@@ -618,7 +618,7 @@ async function initStudyPdfReader(containerId,url){
  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
  host.innerHTML='<div class="empty" id="study-pdf-progress">Connecting to PDF…</div>';
  try{
-  const loadingTask=pdfjsLib.getDocument({url,disableAutoFetch:true,disableStream:true,rangeChunkSize:262144});
+  const loadingTask=pdfjsLib.getDocument({url,disableAutoFetch:false,disableStream:false,rangeChunkSize:262144});
   loadingTask.onProgress=progress=>{
    const status=$("study-pdf-progress");
    if(status&&progress.total)status.textContent="Loading PDF… "+Math.round(progress.loaded/progress.total*100)+"%";
