@@ -660,7 +660,7 @@ async function initStudyPptReader(containerId,url){
    if(!slides)return;
    slides.querySelectorAll("canvas,svg,img").forEach(el=>{
     el.style.zoom=String(pptZoom);
-    el.style.maxWidth="none";
+    el.style.maxWidth=pptZoom<=1?"100%":"none";
     el.style.height="auto";
    });
    if(label)label.textContent=Math.round(pptZoom*100)+"%";
@@ -668,7 +668,7 @@ async function initStudyPptReader(containerId,url){
   $("study-ppt-zoom-in").onclick=()=>{pptZoom=Math.min(2.5,Math.round((pptZoom+0.1)*100)/100);applyPptZoom();};
   $("study-ppt-zoom-out").onclick=()=>{pptZoom=Math.max(0.5,Math.round((pptZoom-0.1)*100)/100);applyPptZoom();};
   $("study-ppt-zoom-reset").onclick=()=>{pptZoom=1;applyPptZoom();};
-  const viewer=new window.PPTXjs.PptxViewer("#study-ppt-slides",{mode:"list",scale:1,mediaProcess:false});
+  const viewer=new window.PPTXjs.PptxViewer("#study-ppt-slides",{mode:"list",scale:"fit",mediaProcess:false});
   viewer.on("progress",event=>{
    const status=$("study-ppt-status");
    if(status)status.textContent=event?.total?"Loading slides… "+Math.round((event.loaded||0)/event.total*100)+"%":"Loading slides…";
@@ -681,7 +681,7 @@ async function initStudyPptReader(containerId,url){
   if(slides){
    slides.style.overflowX="auto";
    slides.style.overflowY="visible";
-   slides.querySelectorAll("canvas,svg,img").forEach(el=>{el.style.maxWidth="none";el.style.height="auto";});
+   slides.querySelectorAll("canvas,svg,img").forEach(el=>{el.style.maxWidth="100%";el.style.height="auto";});
    applyPptZoom();
   }
  }catch(error){
