@@ -620,10 +620,12 @@ function backToStudySubjects(){
 async function initStudyPdfReader(containerId,url){
  const host=$(containerId);
  if(!host)return;
- host.innerHTML='<iframe title="PDF study material" src="'+url+'" style="display:block;width:100%;height:78vh;min-height:620px;border:0;border-radius:8px;background:#fff" loading="eager" allow="fullscreen"></iframe>';
+ // Force inline presentation instead of an attachment/download response.
+ const inlineUrl=url+(url.includes("?")?"&":"?")+"response-content-disposition=inline";
+ host.innerHTML='<iframe title="PDF study material" src="'+inlineUrl+'#toolbar=1&navpanes=0&scrollbar=1&view=FitH" style="display:block;width:100%;height:85vh;min-height:680px;border:0;border-radius:8px;background:#fff" loading="eager" allow="fullscreen"></iframe>';
 }
 async function initStudyPptReader(containerId,url){
- // PowerPoint study materials use the companion PDF for a fast, vertical reading layout.
+ // PowerPoint uploads are displayed from their companion PDF in the same vertical reader.
  return initStudyPdfReader(containerId,url);
 }
 async function loadStudyMaterials(subject){
