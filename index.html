@@ -616,22 +616,19 @@ async function initStudyPdfReader(containerId,url){
  if(!host)return;
  if(!window.pdfjsLib){host.innerHTML='<div class="empty">Online PDF reader could not load. Please refresh and try again.</div>';return;}
  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
- host.innerHTML='<div class="empty">Opening PDF…</div>';
+ host.innerHTML='<div class="empty" id="study-pdf-progress">Connecting to PDF…</div>';
  try{
-  const loadingTask=pdfjsLib.getDocument({url,disableAutoFetch:false,disableStream:false,rangeChunkSize:65536});
+  const loadingTask=pdfjsLib.getDocument({url,disableAutoFetch:true,disableStream:true,rangeChunkSize:262144});
+  loadingTask.onProgress=progress=>{
+   const status=$("study-pdf-progress");
+   if(status&&progress.total)status.textContent="Loading PDF… "+Math.round(progress.loaded/progress.total*100)+"%";
+  };
   const pdf=await loadingTask.promise;
   host.innerHTML='<div class="study-pdf-pages" style="display:flex;flex-direction:column;gap:12px"></div>';
   const pagesHost=host.querySelector(".study-pdf-pages");
   const width=Math.max(260,Math.min(host.clientWidth-16,850));
-  const ratio=Math.min(window.devicePixelRatio||1,1.5);
+  const ratio=Math.min(window.devicePixelRatio||1,1.2);
   const pending=[];
-  for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
-   const placeholder=document.createElement("div");
-   placeholder.style.cssText="width:100%;min-height:420px;background:#fff;border-radius:5px;box-shadow:0 1px 5px #0003;display:grid;place-items:center;color:#555";
-   placeholder.textContent="Loading page "+pageNo+"…";
-   pagesHost.appendChild(placeholder);
-   pending.push({pageNo,placeholder,started:false});
-  }
   async function renderPage(entry){
    if(entry.started)return;
    entry.started=true;
@@ -647,11 +644,20 @@ async function initStudyPdfReader(containerId,url){
     const ctx=canvas.getContext("2d",{alpha:false});
     entry.placeholder.replaceChildren(canvas);
     await page.render({canvasContext:ctx,viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0],background:"#ffffff"}).promise;
-  }catch(error){
+    page.cleanup();
+   }catch(error){
     entry.placeholder.textContent="Could not render page "+entry.pageNo+". Scroll or refresh to retry.";
     console.error("PDF page render error:",error);
+   }
   }
+  for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+   const placeholder=document.createElement("div");
+   placeholder.style.cssText="width:100%;min-height:420px;background:#fff;border-radius:5px;box-shadow:0 1px 5px #0003;display:grid;place-items:center;color:#555";
+   placeholder.textContent="Loading page "+pageNo+"…";
+   pagesHost.appendChild(placeholder);
+   pending.push({pageNo,placeholder,started:false});
   }
+  if(pending.length)renderPage(pending[0]);
   if("IntersectionObserver" in window){
    const observer=new IntersectionObserver(entries=>{
     for(const item of entries){
@@ -661,10 +667,10 @@ async function initStudyPdfReader(containerId,url){
       observer.unobserve(item.target);
      }
     }
-   },{rootMargin:"900px 0px"});
-   pending.forEach(entry=>observer.observe(entry.placeholder));
+   },{rootMargin:"500px 0px"});
+   pending.slice(1).forEach(entry=>observer.observe(entry.placeholder));
   }else{
-   for(const entry of pending)await renderPage(entry);
+   for(const entry of pending.slice(1))await renderPage(entry);
   }
  }catch(error){
   host.innerHTML='<div class="empty">Unable to display this PDF. Please refresh and try again. ('+esc(error.message||"Reader error")+')</div>';
@@ -696,7 +702,7 @@ async function openStudyMaterial(id){
   if(signed.data?.signedUrl)body='<div id="study-pdf-selected" class="study-pdf-reader"><div class="empty">Preparing online reader…</div></div><p class="muted" style="font-size:12px">Online reading only · scroll to read all pages.</p>';
   else body='<div class="empty">This PDF could not be opened. Please contact the administrator.</div>';
  }else body='<div class="explanation" style="white-space:pre-wrap">'+esc(item.content||"")+'</div>';
- target.innerHTML='<div class="toolbar"><button class="btn" onclick="loadStudyMaterials(\''+item.subject+'\')">← Back to materials</button></div><article class="question"><div class="qmeta">'+(item.material_type==="pdf"?"PDF RESOURCE":"WRITTEN NOTE")+'</div><h3>'+esc(item.title)+'</h3>'+body+'</article>';
+ target.innerHTML='<div class="toolbar"><button class="btn" onclick="loadStudyMaterials(\''+item.subject+'\')">← Back to materials</button></div><article class="question"><div class="qmeta">'+(item.material_type==="pdf"?"PDF RESOURCE":item.material_type==="ppt"?"POWERPOINT PRESENTATION":"WRITTEN NOTE")+'</div><h3>'+esc(item.title)+'</h3>'+body+'</article>';
  if(item.material_type==="pdf"&&item.file_path&&signed.data?.signedUrl)initStudyPdfReader("study-pdf-selected",signed.data.signedUrl);
  if(item.material_type==="ppt"&&item.file_path&&signed.data?.signedUrl){const host=$("study-pdf-selected");if(host)host.innerHTML='<p class="muted">PowerPoint online preview is loading…</p><iframe title="PowerPoint presentation" src="https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(signed.data.signedUrl)+'" style="width:100%;height:75vh;min-height:500px;border:0;background:white"></iframe>';}
 }
