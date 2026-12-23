@@ -651,7 +651,7 @@ async function initStudyPdfReader(containerId,url){
 async function initStudyPptReader(containerId,url){
  const host=$(containerId);
  if(!host)return;
- host.innerHTML='<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:8px 0 12px"><span style="margin-right:auto;font-size:13px;color:var(--muted,#9aa)">Zoom</span><button type="button" id="study-ppt-zoom-out" aria-label="Zoom out" style="padding:8px 14px">−</button><span id="study-ppt-zoom-value" style="min-width:48px;text-align:center;font-weight:700">100%</span><button type="button" id="study-ppt-zoom-in" aria-label="Zoom in" style="padding:8px 14px">+</button><button type="button" id="study-ppt-zoom-reset" style="padding:8px 12px">Reset</button></div><div class="empty" id="study-ppt-status">Opening PowerPoint…</div><div id="study-ppt-slides" style="display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;min-height:320px;overflow-x:auto;overflow-y:visible;background:#f2f4f5;padding:8px;border-radius:8px;touch-action:pan-y pinch-zoom"></div>';
+ host.innerHTML='<style>#study-ppt-slides,#study-ppt-slides *{animation:none!important;transition:none!important;scroll-behavior:auto!important}#study-ppt-slides{scroll-behavior:auto!important}</style><div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:8px 0 12px"><span style="margin-right:auto;font-size:13px;color:var(--muted,#9aa)">Zoom</span><button type="button" id="study-ppt-zoom-out" aria-label="Zoom out" style="padding:8px 14px">−</button><span id="study-ppt-zoom-value" style="min-width:48px;text-align:center;font-weight:700">100%</span><button type="button" id="study-ppt-zoom-in" aria-label="Zoom in" style="padding:8px 14px">+</button><button type="button" id="study-ppt-zoom-reset" style="padding:8px 12px">Reset</button></div><div class="empty" id="study-ppt-status">Opening PowerPoint…</div><div id="study-ppt-slides" style="display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;min-height:320px;overflow-x:auto;overflow-y:visible;background:#f2f4f5;padding:8px;border-radius:8px;touch-action:pan-y pinch-zoom"></div>';
  try{
   if(!window.PPTXjs||!window.PPTXjs.PptxViewer)throw new Error("PowerPoint vertical reader could not load. Refresh and try again.");
   let pptZoom=1;
@@ -675,7 +675,7 @@ async function initStudyPptReader(containerId,url){
   $("study-ppt-zoom-in").onclick=()=>{pptZoom=Math.min(2.5,Math.round((pptZoom+0.1)*100)/100);applyPptZoom();};
   $("study-ppt-zoom-out").onclick=()=>{pptZoom=Math.max(0.5,Math.round((pptZoom-0.1)*100)/100);applyPptZoom();};
   $("study-ppt-zoom-reset").onclick=()=>{pptZoom=1;applyPptZoom();};
-  const viewer=new window.PPTXjs.PptxViewer("#study-ppt-slides",{mode:"list",scale:"fit",mediaProcess:false,slideshow:{autoplay:false,transition:"none",transitionDuration:0}});
+  const viewer=new window.PPTXjs.PptxViewer("#study-ppt-slides",{mode:"list",scale:"fit",mediaProcess:false,keyboard:false,slideshow:{autoplay:false,loop:false,random:false,transition:"none",transitionDuration:0}});
   viewer.on("progress",event=>{
    const status=$("study-ppt-status");
    if(status)status.textContent=event?.total?"Loading slides… "+Math.round((event.loaded||0)/event.total*100)+"%":"Loading slides…";
