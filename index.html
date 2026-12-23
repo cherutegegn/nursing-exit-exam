@@ -11,7 +11,7 @@
 <meta property="og:description" content="Practice nursing exit exam questions by year, review explanations and take mock exams."/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@meshesha/pptxjs@2.0.0/dist/pptxjs.umd.min.js"></script>
+
 <style>
 :root{--bg:#081a14;--panel:#10271f;--panel2:#163329;--line:#29483c;--green:#54d6a7;--green2:#1b9b70;--text:#eef8f2;--muted:#a8beb3;--gold:#f4c95d;--red:#ff7777;--shadow:0 16px 45px #0005}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#164d3a 0,transparent 35%),var(--bg);color:var(--text);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -615,88 +615,13 @@ function backToStudySubjects(){
 async function initStudyPdfReader(containerId,url){
  const host=$(containerId);
  if(!host)return;
- if(!window.pdfjsLib){host.innerHTML='<div class="empty">Online PDF reader could not load. Please refresh and try again.</div>';return;}
- pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
- host.innerHTML='<div class="empty" id="study-pdf-progress">Connecting to PDF…</div>';
- try{
-  const loadingTask=pdfjsLib.getDocument({url,disableAutoFetch:false,disableStream:false,rangeChunkSize:262144});
-  loadingTask.onProgress=progress=>{
-   const status=$("study-pdf-progress");
-   if(status&&progress.total)status.textContent="Loading PDF… "+Math.round(progress.loaded/progress.total*100)+"%";
-  };
-  const pdf=await loadingTask.promise;
-  host.innerHTML='<div class="study-pdf-pages" style="display:flex;flex-direction:column;gap:12px"></div>';
-  const pagesHost=host.querySelector(".study-pdf-pages");
-  const width=Math.max(260,Math.min(host.clientWidth-16,850));
-  const ratio=Math.min(window.devicePixelRatio||1,1.2);
-  const pending=[];
-  async function renderPage(entry){
-   if(entry.started)return;
-   entry.started=true;
-   try{
-    const page=await pdf.getPage(entry.pageNo);
-    const base=page.getViewport({scale:1});
-    const viewport=page.getViewport({scale:width/base.width});
-    const canvas=document.createElement("canvas");
-    canvas.width=Math.floor(viewport.width*ratio);
-    canvas.height=Math.floor(viewport.height*ratio);
-    canvas.style.cssText="width:100%;height:auto;display:block;background:#fff;border-radius:5px";
-    canvas.addEventListener("contextmenu",e=>e.preventDefault());
-    const ctx=canvas.getContext("2d",{alpha:false});
-    entry.placeholder.replaceChildren(canvas);
-    await page.render({canvasContext:ctx,viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0],background:"#ffffff"}).promise;
-    page.cleanup();
-   }catch(error){
-    entry.placeholder.textContent="Could not render page "+entry.pageNo+". Scroll or refresh to retry.";
-    console.error("PDF page render error:",error);
-   }
-  }
-  for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
-   const placeholder=document.createElement("div");
-   placeholder.style.cssText="width:100%;min-height:420px;background:#fff;border-radius:5px;box-shadow:0 1px 5px #0003;display:grid;place-items:center;color:#555";
-   placeholder.textContent="Loading page "+pageNo+"…";
-   pagesHost.appendChild(placeholder);
-   pending.push({pageNo,placeholder,started:false});
-  }
-  if(pending.length)renderPage(pending[0]);
-  if("IntersectionObserver" in window){
-   const observer=new IntersectionObserver(entries=>{
-    for(const item of entries){
-     if(item.isIntersecting){
-      const entry=pending.find(p=>p.placeholder===item.target);
-      if(entry)renderPage(entry);
-      observer.unobserve(item.target);
-     }
-    }
-   },{rootMargin:"500px 0px"});
-   pending.slice(1).forEach(entry=>observer.observe(entry.placeholder));
-  }else{
-   for(const entry of pending.slice(1))await renderPage(entry);
-  }
- }catch(error){
-  host.innerHTML='<div class="empty">Unable to display this PDF. Please refresh and try again. ('+esc(error.message||"Reader error")+')</div>';
-  console.error("Online PDF reader error:",error);
- }
+ host.innerHTML='<iframe title="PDF study material" src="'+url+'" style="display:block;width:100%;height:78vh;min-height:620px;border:0;border-radius:8px;background:#fff" loading="eager" allow="fullscreen"></iframe>';
 }
 async function initStudyPptReader(containerId,url){
  const host=$(containerId);
  if(!host)return;
- host.innerHTML='<div class="empty" id="study-ppt-status">Opening PowerPoint…</div><div id="study-ppt-slides" style="width:100%;min-height:320px;overflow:auto;background:#f2f4f5;padding:8px;border-radius:8px"></div>';
- try{
-  if(!window.PPTXjs||!window.PPTXjs.PptxViewer)throw new Error("PowerPoint viewer could not load. Check your internet connection and refresh.");
-  const viewer=new window.PPTXjs.PptxViewer("#study-ppt-slides",{mode:"list",scale:"fit",mediaProcess:false});
-  viewer.on("progress",event=>{
-   const status=$("study-ppt-status");
-   if(status)status.textContent=event?.total?"Loading presentation… "+Math.round((event.loaded||0)/event.total*100)+"%":"Loading presentation…";
-  });
-  viewer.on("error",event=>console.error("PowerPoint viewer error:",event?.error||event));
-  await viewer.load(url);
-  const status=$("study-ppt-status");
-  if(status)status.remove();
- }catch(error){
-  host.innerHTML='<div class="empty">Could not open this PowerPoint. Please try again. ('+esc(error.message||"Viewer error")+')</div>';
-  console.error("PowerPoint reader error:",error);
- }
+ const officeUrl='https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(url);
+ host.innerHTML='<iframe title="PowerPoint study material" src="'+officeUrl+'" style="display:block;width:100%;height:78vh;min-height:620px;border:0;border-radius:8px;background:#fff" loading="eager" allow="fullscreen"></iframe><p class="muted" style="font-size:12px">PowerPoint is displayed using the online Office viewer.</p>';
 }
 async function loadStudyMaterials(subject){
  const target=$("studyMaterialList");
