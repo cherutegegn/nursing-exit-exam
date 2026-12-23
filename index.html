@@ -661,11 +661,14 @@ async function initStudyPptReader(containerId,url){
    slides.querySelectorAll("canvas,svg,img").forEach(el=>{
     el.style.transition="none";
     if(pptZoom===1){
-     el.style.removeProperty("zoom");
-     el.style.removeProperty("max-width");
-     el.style.removeProperty("height");
+     el.style.zoom="1";
+     el.style.width="100%";
+     el.style.maxWidth="100%";
+     el.style.height="auto";
+     el.style.objectFit="contain";
     }else{
      el.style.zoom=String(pptZoom);
+     el.style.width="auto";
      el.style.maxWidth="none";
      el.style.height="auto";
     }
@@ -675,7 +678,7 @@ async function initStudyPptReader(containerId,url){
   $("study-ppt-zoom-in").onclick=()=>{pptZoom=Math.min(2.5,Math.round((pptZoom+0.1)*100)/100);applyPptZoom();};
   $("study-ppt-zoom-out").onclick=()=>{pptZoom=Math.max(0.5,Math.round((pptZoom-0.1)*100)/100);applyPptZoom();};
   $("study-ppt-zoom-reset").onclick=()=>{pptZoom=1;applyPptZoom();};
-  const viewer=new window.PPTXjs.PptxViewer("#study-ppt-slides",{mode:"list",scale:"fit",mediaProcess:false,keyboard:false,slideshow:{autoplay:false,loop:false,random:false,transition:"none",transitionDuration:0}});
+  const viewer=new window.PPTXjs.PptxViewer("#study-ppt-slides",{mode:"list",scale:1,mediaProcess:false,keyboard:false,slideshow:{autoplay:false,loop:false,random:false,transition:"none",transitionDuration:0}});
   viewer.on("progress",event=>{
    const status=$("study-ppt-status");
    if(status)status.textContent=event?.total?"Loading slides… "+Math.round((event.loaded||0)/event.total*100)+"%":"Loading slides…";
@@ -688,7 +691,7 @@ async function initStudyPptReader(containerId,url){
   if(slides){
    slides.style.overflowX="auto";
    slides.style.overflowY="visible";
-   slides.querySelectorAll("canvas,svg,img").forEach(el=>{el.style.transition="none";el.style.removeProperty("zoom");el.style.removeProperty("max-width");el.style.removeProperty("height");el.style.removeProperty("width");});
+   slides.querySelectorAll("canvas,svg,img").forEach(el=>{el.style.transition="none";el.style.zoom="1";el.style.width="100%";el.style.maxWidth="100%";el.style.height="auto";el.style.objectFit="contain";});
    applyPptZoom();
   }
  }catch(error){
