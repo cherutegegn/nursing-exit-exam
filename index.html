@@ -122,12 +122,12 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
 <hr style="margin:30px 0;border-color:#29483c">
 <h3>CBE Birr payment settings</h3><input id="cbeAccountName" placeholder="CBE Birr account name"><input id="cbePhoneNumber" placeholder="CBE Birr phone number"><textarea id="cbeInstructions" placeholder="Payment instructions"></textarea><button class="btn" id="saveCbeSettings">Save payment details</button><p id="cbeAdminMessage"></p><h3>Student payment requests</h3><div id="adminPaymentRequests"></div>
 <h3>📚 Study Materials Management</h3>
-<p class="muted">Choose a core subject, then write a note or upload a PDF for students to read.</p>
-<div class="toolbar"><select id="studyMaterialSubject"><option value="Fundamentals">Fundamentals of Nursing</option><option value="Medical-Surgical">Medical-Surgical Nursing</option><option value="Pediatrics">Pediatric Nursing</option><option value="Maternal Health">Maternal Health Nursing</option></select><select id="studyMaterialType"><option value="note">Written note</option><option value="pdf">PDF file</option></select></div>
+<p class="muted">Choose a core subject, then write a note or upload a PDF or PowerPoint presentation for students to read.</p>
+<div class="toolbar"><select id="studyMaterialSubject"><option value="Fundamentals">Fundamentals of Nursing</option><option value="Medical-Surgical">Medical-Surgical Nursing</option><option value="Pediatrics">Pediatric Nursing</option><option value="Maternal Health">Maternal Health Nursing</option></select><select id="studyMaterialType"><option value="note">Written note</option><option value="pdf">PDF file</option><option value="ppt">PowerPoint file</option></select></div>
 <input id="studyMaterialTitle" placeholder="Material title / chapter name" style="width:100%;padding:12px;margin:6px 0">
 <textarea id="studyMaterialContent" placeholder="Write your study note here…" style="width:100%;min-height:160px;padding:12px;margin:6px 0;background:#091e16;color:white;border:1px solid #29483c;border-radius:10px"></textarea>
-<label for="studyMaterialFile">Choose PDF file (for PDF materials)</label>
-<input id="studyMaterialFile" type="file" accept="application/pdf,.pdf" style="display:block;margin:8px 0">
+<label for="studyMaterialFile">Choose PDF or PowerPoint file</label>
+<input id="studyMaterialFile" type="file" accept="application/pdf,.pdf,.ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" style="display:block;margin:8px 0">
 <div class="toolbar"><button class="btn primary" id="saveStudyMaterial">Publish material</button><button class="btn" id="cancelStudyMaterialEdit">Clear form</button></div>
 <p id="studyMaterialAdminMessage" class="muted" role="status"></p>
 <h3>Published Study Materials</h3><div id="adminStudyMaterialList"></div>
@@ -682,7 +682,7 @@ async function loadStudyMaterials(subject){
  if(!data||!data.length){target.innerHTML='<div class="empty">No study materials have been published for this subject yet.</div>';return;}
  target.innerHTML='<div class="eyebrow">Choose a material to read</div>'+data.map(item=>{
   const adminActions=currentAdmin?'<button class="btn" onclick="editStudyMaterial(\''+item.id+'\')">Edit</button> <button class="btn" onclick="deleteStudyMaterial(\''+item.id+'\')">Delete</button>':"";
-  return '<article class="question"><div class="qmeta">'+(item.material_type==="pdf"?"PDF RESOURCE":"WRITTEN NOTE")+'</div><h3>'+esc(item.title)+'</h3><div class="toolbar"><button class="btn primary" onclick="openStudyMaterial(\''+item.id+'\')">Read '+(item.material_type==="pdf"?"PDF":"note")+'</button>'+adminActions+'</div></article>';
+  return '<article class="question"><div class="qmeta">'+(item.material_type==="pdf"?"PDF RESOURCE":item.material_type==="ppt"?"POWERPOINT PRESENTATION":"WRITTEN NOTE")+'</div><h3>'+esc(item.title)+'</h3><div class="toolbar"><button class="btn primary" onclick="openStudyMaterial(\''+item.id+'\')">Read '+(item.material_type==="pdf"?"PDF":"note")+'</button>'+adminActions+'</div></article>';
  }).join("");
 }
 async function openStudyMaterial(id){
@@ -691,20 +691,20 @@ async function openStudyMaterial(id){
  const {data:item,error}=await sb.from("nursing_study_materials").select("id,subject,title,material_type,content,file_path").eq("id",id).single();
  if(error||!item){target.innerHTML='<div class="empty">Could not open this material. Please try again.</div><button class="btn" onclick="loadStudyMaterials(\''+currentStudySubject+'\')">Back to materials</button>';return;}
  let body="";
- if(item.material_type==="pdf"&&item.file_path){
+ if((item.material_type==="pdf"||item.material_type==="ppt")&&item.file_path){
   const signed=await sb.storage.from(STUDY_BUCKET).createSignedUrl(item.file_path,3600);
   if(signed.data?.signedUrl)body='<div id="study-pdf-selected" class="study-pdf-reader"><div class="empty">Preparing online reader…</div></div><p class="muted" style="font-size:12px">Online reading only · scroll to read all pages.</p>';
   else body='<div class="empty">This PDF could not be opened. Please contact the administrator.</div>';
  }else body='<div class="explanation" style="white-space:pre-wrap">'+esc(item.content||"")+'</div>';
  target.innerHTML='<div class="toolbar"><button class="btn" onclick="loadStudyMaterials(\''+item.subject+'\')">← Back to materials</button></div><article class="question"><div class="qmeta">'+(item.material_type==="pdf"?"PDF RESOURCE":"WRITTEN NOTE")+'</div><h3>'+esc(item.title)+'</h3>'+body+'</article>';
- if(item.material_type==="pdf"&&item.file_path&&signed.data?.signedUrl)initStudyPdfReader("study-pdf-selected",signed.data.signedUrl);
+ if(item.material_type==="pdf"&&item.file_path&&signed.data?.signedUrl)initStudyPdfReader("study-pdf-selected",signed.data.signedUrl);\n if(item.material_type==="ppt"&&item.file_path&&signed.data?.signedUrl){const host=$("study-pdf-selected");if(host)host.innerHTML="<p class=muted>PowerPoint online preview is loading…</p><iframe title=\\"PowerPoint presentation\\" src=\\"https://view.officeapps.live.com/op/embed.aspx?src="+encodeURIComponent(signed.data.signedUrl)+"\\" style=\\"width:100%;height:75vh;min-height:500px;border:0;background:white\\"></iframe>";}
 }
 async function loadAdminStudyMaterials(){
  if(!currentAdmin||!sb)return;
  const target=$("adminStudyMaterialList");
  const {data,error}=await sb.from("nursing_study_materials").select("id,subject,title,material_type,created_at").order("created_at",{ascending:false});
  if(error){target.textContent="Could not load study materials: "+error.message;return;}
- target.innerHTML=(data||[]).map(item=>'<div class="question"><b>'+esc(item.subject)+' · '+(item.material_type==="pdf"?"PDF":"Written note")+'</b><p>'+esc(item.title)+'</p><button class="btn" onclick="editStudyMaterial(\''+item.id+'\')">Edit</button> <button class="btn" onclick="deleteStudyMaterial(\''+item.id+'\')">Delete</button></div>').join("")||'<div class="empty">No study materials published yet.</div>';
+ target.innerHTML=(data||[]).map(item=>'<div class="question"><b>'+esc(item.subject)+' · '+(item.material_type==="pdf"?"PDF":item.material_type==="ppt"?"PowerPoint":"Written note")+'</b><p>'+esc(item.title)+'</p><button class="btn" onclick="editStudyMaterial(\''+item.id+'\')">Edit</button> <button class="btn" onclick="deleteStudyMaterial(\''+item.id+'\')">Delete</button></div>').join("")||'<div class="empty">No study materials published yet.</div>';
 }
 function clearStudyMaterialForm(){
  editingStudyMaterialId=null;
@@ -751,9 +751,12 @@ async function saveStudyMaterial(){
  const msg=$("studyMaterialAdminMessage");
  if(!title){msg.textContent="Enter a title for this material.";return;}
  if(type==="note"&&!content){msg.textContent="Write the note before publishing.";return;}
- if(type==="pdf"&&!file&&!editingStudyMaterialId){msg.textContent="Choose a PDF file to upload.";return;}
- if(type==="pdf"&&file&&(file.type!=="application/pdf"||file.size>30*1024*1024)){msg.textContent="Choose a PDF file under 30 MB.";return;}
- if(type==="note"&&file){msg.textContent="Remove the selected file or choose PDF file type.";return;}
+ if((type==="pdf"||type==="ppt")&&!file&&!editingStudyMaterialId){msg.textContent="Choose a file to upload.";return;}
+ const isPdf=file&&(file.type==="application/pdf"||/\\.pdf$/i.test(file.name));
+ const isPpt=file&&(file.type==="application/vnd.ms-powerpoint"||file.type==="application/vnd.openxmlformats-officedocument.presentationml.presentation"||/\\.(ppt|pptx)$/i.test(file.name));
+ if(type==="pdf"&&file&&(!isPdf||file.size>30*1024*1024)){msg.textContent="Choose a PDF file under 30 MB.";return;}
+ if(type==="ppt"&&file&&(!isPpt||file.size>30*1024*1024)){msg.textContent="Choose a PPT or PPTX file under 30 MB.";return;}
+ if(type==="note"&&file){msg.textContent="Remove the selected file or choose a document type.";return;}
  const button=$("saveStudyMaterial");button.disabled=true;msg.textContent="Saving study material…";
  try{
   let oldPath=null;
@@ -761,10 +764,11 @@ async function saveStudyMaterial(){
    const {data:old}=await sb.from("nursing_study_materials").select("file_path").eq("id",editingStudyMaterialId).single();
    oldPath=old?.file_path||null;
   }
-  let filePath=type==="pdf"?oldPath:null;
-  if(type==="pdf"&&file){
-   filePath=currentAdmin.id+"/"+crypto.randomUUID()+".pdf";
-   const upload=await sb.storage.from(STUDY_BUCKET).upload(filePath,file,{contentType:"application/pdf",upsert:false});
+  let filePath=(type==="pdf"||type==="ppt")?oldPath:null;
+  if((type==="pdf"||type==="ppt")&&file){
+   const ext=(file.name.split(".").pop()||"").toLowerCase();
+   filePath=currentAdmin.id+"/"+crypto.randomUUID()+"."+ext;
+   const upload=await sb.storage.from(STUDY_BUCKET).upload(filePath,file,{contentType:file.type|| (ext==="pdf"?"application/pdf":ext==="ppt"?"application/vnd.ms-powerpoint":"application/vnd.openxmlformats-officedocument.presentationml.presentation"),upsert:false});
    if(upload.error)throw upload.error;
   }
   const payload={subject,title,material_type:type,content:type==="note"?content:null,file_path:filePath,updated_at:new Date().toISOString()};
