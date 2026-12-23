@@ -127,8 +127,13 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
 <div class="toolbar"><select id="studyMaterialSubject"><option value="Fundamentals">Fundamentals of Nursing</option><option value="Medical-Surgical">Medical-Surgical Nursing</option><option value="Pediatrics">Pediatric Nursing</option><option value="Maternal Health">Maternal Health Nursing</option></select><select id="studyMaterialType"><option value="note">Written note</option><option value="pdf">PDF file</option><option value="ppt">PowerPoint file</option></select></div>
 <input id="studyMaterialTitle" placeholder="Material title / chapter name" style="width:100%;padding:12px;margin:6px 0">
 <textarea id="studyMaterialContent" placeholder="Write your study note here…" style="width:100%;min-height:160px;padding:12px;margin:6px 0;background:#091e16;color:white;border:1px solid #29483c;border-radius:10px"></textarea>
-<label for="studyMaterialFile">Choose PDF or PowerPoint file</label>
-<input id="studyMaterialFile" type="file" accept="application/pdf,.pdf,.ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" style="display:block;margin:8px 0">
+<label for="studyMaterialFile" id="studyMaterialFileLabel">Choose PDF file</label>
+<input id="studyMaterialFile" type="file" accept="application/pdf,.pdf" style="display:block;margin:8px 0">
+<div id="studyPptOriginalWrap" class="hide">
+ <label for="studyPptOriginalFile">For PowerPoint: also choose the original PPT/PPTX file</label>
+ <input id="studyPptOriginalFile" type="file" accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" style="display:block;margin:8px 0">
+ <p class="muted">Students will read the converted PDF vertically. The original presentation is retained for the administrator.</p>
+</div>
 <div class="toolbar"><button class="btn primary" id="saveStudyMaterial">Publish material</button><button class="btn" id="cancelStudyMaterialEdit">Clear form</button></div>
 <p id="studyMaterialAdminMessage" class="muted" role="status"></p>
 <h3>Published Study Materials</h3><div id="adminStudyMaterialList"></div>
@@ -618,10 +623,8 @@ async function initStudyPdfReader(containerId,url){
  host.innerHTML='<iframe title="PDF study material" src="'+url+'" style="display:block;width:100%;height:78vh;min-height:620px;border:0;border-radius:8px;background:#fff" loading="eager" allow="fullscreen"></iframe>';
 }
 async function initStudyPptReader(containerId,url){
- const host=$(containerId);
- if(!host)return;
- const officeUrl='https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(url);
- host.innerHTML='<iframe title="PowerPoint study material" src="'+officeUrl+'" style="display:block;width:100%;height:78vh;min-height:620px;border:0;border-radius:8px;background:#fff" loading="eager" allow="fullscreen"></iframe><p class="muted" style="font-size:12px">PowerPoint is displayed using the online Office viewer.</p>';
+ // PowerPoint study materials use the companion PDF for a fast, vertical reading layout.
+ return initStudyPdfReader(containerId,url);
 }
 async function loadStudyMaterials(subject){
  const target=$("studyMaterialList");
@@ -666,6 +669,9 @@ function clearStudyMaterialForm(){
  $("studyMaterialTitle").value="";
  $("studyMaterialContent").value="";
  $("studyMaterialFile").value="";
+ if($("studyPptOriginalFile"))$("studyPptOriginalFile").value="";
+ if($("studyPptOriginalWrap"))$("studyPptOriginalWrap").classList.add("hide");
+ $("studyMaterialFileLabel").textContent="Choose PDF file";
  $("studyMaterialType").value="note";
  $("studyMaterialSubject").value="Fundamentals";
  $("saveStudyMaterial").textContent="Publish material";
@@ -691,7 +697,7 @@ async function deleteStudyMaterial(id){
  if(readError){$("studyMaterialAdminMessage").textContent=readError.message;return;}
  const {error}=await sb.from("nursing_study_materials").delete().eq("id",id);
  if(error){$("studyMaterialAdminMessage").textContent="Delete failed: "+error.message;return;}
- if(data?.file_path)await sb.storage.from(STUDY_BUCKET).remove([data.file_path]);
+ if(data?.file_path)await sb.storage.from(STUDY_BUCKET).remove([data.file_path,data.file_path+".original"]);
  $("studyMaterialAdminMessage").textContent="Study material deleted.";
  await loadAdminStudyMaterials();
  if(activeStudySubject)await loadStudyMaterials(activeStudySubject);
@@ -703,14 +709,17 @@ async function saveStudyMaterial(){
  const type=$("studyMaterialType").value;
  const content=$("studyMaterialContent").value.trim();
  const file=$("studyMaterialFile").files[0];
+ const originalPpt=$("studyPptOriginalFile")?.files[0]||null;
  const msg=$("studyMaterialAdminMessage");
  if(!title){msg.textContent="Enter a title for this material.";return;}
  if(type==="note"&&!content){msg.textContent="Write the note before publishing.";return;}
- if((type==="pdf"||type==="ppt")&&!file&&!editingStudyMaterialId){msg.textContent="Choose a file to upload.";return;}
+ if(type==="pdf"&&!file&&!editingStudyMaterialId){msg.textContent="Choose a PDF file.";return;}
+ if(type==="ppt"&&(!file||!originalPpt)){msg.textContent="Choose both the converted PDF and the original PowerPoint file.";return;}
  const isPdf=file&&(file.type==="application/pdf"||/\\.pdf$/i.test(file.name));
- const isPpt=file&&(file.type==="application/vnd.ms-powerpoint"||file.type==="application/vnd.openxmlformats-officedocument.presentationml.presentation"||/\\.(ppt|pptx)$/i.test(file.name));
- if(type==="pdf"&&file&&(!isPdf||file.size>30*1024*1024)){msg.textContent="Choose a PDF file under 30 MB.";return;}
- if(type==="ppt"&&file&&(!isPpt||file.size>30*1024*1024)){msg.textContent="Choose a PPT or PPTX file under 30 MB.";return;}
+ const isPpt=originalPpt&&(originalPpt.type==="application/vnd.ms-powerpoint"||originalPpt.type==="application/vnd.openxmlformats-officedocument.presentationml.presentation"||/\\.(ppt|pptx)$/i.test(originalPpt.name));
+ if((type==="pdf"||type==="ppt")&&file&&(!isPdf||file.size>30*1024*1024)){msg.textContent="Choose the converted PDF under 30 MB.";return;}
+ if(type==="ppt"&&(!isPpt||originalPpt.size>30*1024*1024)){msg.textContent="Choose a valid original PPT/PPTX file under 30 MB.";return;}
+ if(type!=="ppt"&&originalPpt){msg.textContent="Choose PowerPoint as the material type to upload an original presentation.";return;}
  if(type==="note"&&file){msg.textContent="Remove the selected file or choose a document type.";return;}
  const button=$("saveStudyMaterial");button.disabled=true;msg.textContent="Saving study material…";
  try{
@@ -720,18 +729,23 @@ async function saveStudyMaterial(){
    oldPath=old?.file_path||null;
   }
   let filePath=(type==="pdf"||type==="ppt")?oldPath:null;
+  let originalPptPath=null;
   if((type==="pdf"||type==="ppt")&&file){
-   const ext=(file.name.split(".").pop()||"").toLowerCase();
-   filePath=currentAdmin.id+"/"+crypto.randomUUID()+"."+ext;
-   const upload=await sb.storage.from(STUDY_BUCKET).upload(filePath,file,{contentType:file.type|| (ext==="pdf"?"application/pdf":ext==="ppt"?"application/vnd.ms-powerpoint":"application/vnd.openxmlformats-officedocument.presentationml.presentation"),upsert:false});
+   filePath=currentAdmin.id+"/"+crypto.randomUUID()+".pdf";
+   const upload=await sb.storage.from(STUDY_BUCKET).upload(filePath,file,{contentType:"application/pdf",upsert:false});
    if(upload.error)throw upload.error;
+   if(type==="ppt"&&originalPpt){
+    originalPptPath=filePath+".original";
+    const originalUpload=await sb.storage.from(STUDY_BUCKET).upload(originalPptPath,originalPpt,{contentType:originalPpt.type||"application/vnd.openxmlformats-officedocument.presentationml.presentation",upsert:false});
+    if(originalUpload.error)throw originalUpload.error;
+   }
   }
   const payload={subject,title,material_type:type,content:type==="note"?content:null,file_path:filePath,updated_at:new Date().toISOString()};
   const result=editingStudyMaterialId
    ? await sb.from("nursing_study_materials").update(payload).eq("id",editingStudyMaterialId)
    : await sb.from("nursing_study_materials").insert(payload);
   if(result.error)throw result.error;
-  if(oldPath&&oldPath!==filePath)await sb.storage.from(STUDY_BUCKET).remove([oldPath]);
+  if(oldPath&&oldPath!==filePath)await sb.storage.from(STUDY_BUCKET).remove([oldPath,oldPath+".original"]);
   msg.textContent=editingStudyMaterialId?"Study material updated successfully.":"Study material published successfully.";
   clearStudyMaterialForm();
   await loadAdminStudyMaterials();
@@ -739,6 +753,12 @@ async function saveStudyMaterial(){
  }catch(error){msg.textContent="Could not save material: "+(error.message||"Please try again.");}
  finally{button.disabled=false;}
 }
+$("studyMaterialType")?.addEventListener("change",()=>{
+ const ppt=$("studyMaterialType").value==="ppt";
+ $("studyPptOriginalWrap")?.classList.toggle("hide",!ppt);
+ $("studyMaterialFileLabel").textContent=ppt?"Choose the converted PDF (students read this vertically)":"Choose PDF file";
+ $("studyMaterialFile").accept="application/pdf,.pdf";
+});
 $("saveStudyMaterial")?.addEventListener("click",saveStudyMaterial);
 $("cancelStudyMaterialEdit")?.addEventListener("click",clearStudyMaterialForm);
 
