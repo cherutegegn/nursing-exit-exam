@@ -650,9 +650,8 @@ async function initStudyPdfReader(containerId,url){
 async function initStudyPptReader(containerId,url){
  const host=$(containerId);
  if(!host)return;
- const viewer="https://view.officeapps.live.com/op/embed.aspx?src="+encodeURIComponent(url);
- host.style.cssText="width:100%;max-width:100%;overflow-x:hidden;overflow-y:auto;touch-action:pan-y";
- host.innerHTML='<div style="width:100%;max-width:100%;overflow-x:hidden;overflow-y:auto"><iframe title="PowerPoint online reader" src="'+viewer+'" style="display:block;width:100%;height:100vh;min-height:900px;border:0;border-radius:8px;background:#fff" scrolling="yes" loading="eager" allow="fullscreen"></iframe></div>';
+ host.style.cssText="width:100%;max-width:100%;overflow-x:hidden";
+ host.innerHTML='<div class="empty" style="text-align:left"><b>This older PowerPoint needs a PDF copy for vertical reading.</b><p>The original PowerPoint viewer displays slides horizontally. To show every slide vertically, the administrator must export this presentation as PDF and replace the material with its PDF copy using the Study Materials upload form.</p></div>';
 }
 async function loadStudyMaterials(subject){
  const target=$("studyMaterialList");
