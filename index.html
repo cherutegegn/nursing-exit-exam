@@ -651,7 +651,7 @@ async function initStudyPdfReader(containerId,url){
 async function initStudyPptReader(containerId,url){
  const host=$(containerId);
  if(!host)return;
- host.innerHTML='<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:8px 0 12px"><span style="margin-right:auto;font-size:13px;color:var(--muted,#9aa)">Zoom</span><button type="button" id="study-ppt-zoom-out" aria-label="Zoom out" style="padding:8px 14px">−</button><span id="study-ppt-zoom-value" style="min-width:48px;text-align:center;font-weight:700">100%</span><button type="button" id="study-ppt-zoom-in" aria-label="Zoom in" style="padding:8px 14px">+</button><button type="button" id="study-ppt-zoom-reset" style="padding:8px 12px">Reset</button></div><div class="empty" id="study-ppt-status">Opening PowerPoint…</div><div id="study-ppt-slides" style="display:block;width:100%;max-width:100%;min-height:320px;overflow-x:hidden;overflow-y:visible;background:#f2f4f5;padding:8px;border-radius:8px;touch-action:pan-y pinch-zoom"></div>';
+ host.innerHTML='<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:8px 0 12px"><span style="margin-right:auto;font-size:13px;color:var(--muted,#9aa)">Zoom</span><button type="button" id="study-ppt-zoom-out" aria-label="Zoom out" style="padding:8px 14px">−</button><span id="study-ppt-zoom-value" style="min-width:48px;text-align:center;font-weight:700">100%</span><button type="button" id="study-ppt-zoom-in" aria-label="Zoom in" style="padding:8px 14px">+</button><button type="button" id="study-ppt-zoom-reset" style="padding:8px 12px">Reset</button></div><div class="empty" id="study-ppt-status">Opening PowerPoint…</div><div id="study-ppt-slides" style="display:block;width:100%;min-height:320px;overflow-x:hidden;overflow-y:visible;background:#f2f4f5;padding:8px;border-radius:8px;touch-action:pan-y pinch-zoom"></div>';
  try{
   if(!window.PPTXjs||!window.PPTXjs.PptxViewer)throw new Error("PowerPoint reader library did not load. Refresh and try again.");
   const viewer=new window.PPTXjs.PptxViewer("#study-ppt-slides",{
@@ -670,24 +670,12 @@ async function initStudyPptReader(containerId,url){
   const status=$("study-ppt-status");
   if(status)status.remove();
   const slides=$("study-ppt-slides");
-  if(slides){
-   slides.style.width="100%";
-   slides.style.maxWidth="100%";
-   slides.style.overflowX="hidden";
-   slides.style.overflowY="visible";
-   slides.querySelectorAll("canvas,svg,img").forEach(el=>{
-    el.style.animation="none";
-    el.style.transition="none";
-    el.style.maxWidth="100%";
-    el.style.height="auto";
-   });
-  }
+  if(!slides)return;
   let zoom=1;
   const applyManualZoom=()=>{
-   const stage=$("study-ppt-slides");
-   if(!stage)return;
-   stage.querySelectorAll("canvas,svg,img").forEach(el=>{
-    el.style.transform=zoom===1?"none":"scale("+zoom+")";
+   const nodes=Array.from(slides.children).filter(el=>el.nodeType===1);
+   nodes.forEach(el=>{
+    el.style.transform=zoom===1?"":"scale("+zoom+")";
     el.style.transformOrigin="top center";
    });
    const label=$("study-ppt-zoom-value");
