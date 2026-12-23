@@ -659,16 +659,23 @@ async function initStudyPptReader(containerId,url){
    const slides=$("study-ppt-slides"),label=$("study-ppt-zoom-value");
    if(!slides)return;
    slides.querySelectorAll("canvas,svg,img").forEach(el=>{
-    el.style.zoom=String(pptZoom);
-    el.style.maxWidth=pptZoom<=1?"100%":"none";
-    el.style.height="auto";
+    el.style.transition="none";
+    if(pptZoom===1){
+     el.style.removeProperty("zoom");
+     el.style.removeProperty("max-width");
+     el.style.removeProperty("height");
+    }else{
+     el.style.zoom=String(pptZoom);
+     el.style.maxWidth="none";
+     el.style.height="auto";
+    }
    });
    if(label)label.textContent=Math.round(pptZoom*100)+"%";
   };
   $("study-ppt-zoom-in").onclick=()=>{pptZoom=Math.min(2.5,Math.round((pptZoom+0.1)*100)/100);applyPptZoom();};
   $("study-ppt-zoom-out").onclick=()=>{pptZoom=Math.max(0.5,Math.round((pptZoom-0.1)*100)/100);applyPptZoom();};
   $("study-ppt-zoom-reset").onclick=()=>{pptZoom=1;applyPptZoom();};
-  const viewer=new window.PPTXjs.PptxViewer("#study-ppt-slides",{mode:"list",scale:"contain",mediaProcess:false});
+  const viewer=new window.PPTXjs.PptxViewer("#study-ppt-slides",{mode:"list",scale:"fit",mediaProcess:false,slideshow:{autoplay:false,transition:"none",transitionDuration:0}});
   viewer.on("progress",event=>{
    const status=$("study-ppt-status");
    if(status)status.textContent=event?.total?"Loading slides… "+Math.round((event.loaded||0)/event.total*100)+"%":"Loading slides…";
@@ -681,7 +688,7 @@ async function initStudyPptReader(containerId,url){
   if(slides){
    slides.style.overflowX="auto";
    slides.style.overflowY="visible";
-   slides.querySelectorAll("canvas,svg,img").forEach(el=>{el.style.maxWidth="";el.style.height="";el.style.width="";});
+   slides.querySelectorAll("canvas,svg,img").forEach(el=>{el.style.transition="none";el.style.removeProperty("zoom");el.style.removeProperty("max-width");el.style.removeProperty("height");el.style.removeProperty("width");});
    applyPptZoom();
   }
  }catch(error){
