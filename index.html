@@ -11,6 +11,7 @@
 <meta property="og:description" content="Practice nursing exit exam questions by year, review explanations and take mock exams."/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://unpkg.com/@meshesha/pptxjs/dist/pptxjs.umd.js"></script>
 <style>
 :root{--bg:#081a14;--panel:#10271f;--panel2:#163329;--line:#29483c;--green:#54d6a7;--green2:#1b9b70;--text:#eef8f2;--muted:#a8beb3;--gold:#f4c95d;--red:#ff7777;--shadow:0 16px 45px #0005}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#164d3a 0,transparent 35%),var(--bg);color:var(--text);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -677,6 +678,20 @@ async function initStudyPdfReader(containerId,url){
   console.error("Online PDF reader error:",error);
  }
 }
+async function initStudyPptReader(containerId,url){
+ const host=$(containerId);
+ if(!host)return;
+ host.innerHTML='<div class="empty">Loading presentation viewer…</div>';
+ try{
+  if(!window.PPTXjs||!window.PPTXjs.PptxViewer)throw new Error("PowerPoint viewer library did not load. Please refresh and try again.");
+  host.innerHTML='<div id="study-ppt-slides" style="width:100%;min-height:320px;overflow:auto;background:#f2f4f5;padding:8px;border-radius:8px"></div>';
+  const viewer=new window.PPTXjs.PptxViewer("#study-ppt-slides",{mode:"list",scale:"fit"});
+  await viewer.load(url);
+ }catch(error){
+  host.innerHTML='<div class="empty">Could not display this PowerPoint. Please try again or ask the administrator to upload it as PPTX. ('+esc(error.message||"Viewer error")+')</div>';
+  console.error("PowerPoint reader error:",error);
+ }
+}
 async function loadStudyMaterials(subject){
  const target=$("studyMaterialList");
  if(!sb){target.innerHTML='<div class="empty">Study materials service is unavailable.</div>';return;}
@@ -704,7 +719,7 @@ async function openStudyMaterial(id){
  }else body='<div class="explanation" style="white-space:pre-wrap">'+esc(item.content||"")+'</div>';
  target.innerHTML='<div class="toolbar"><button class="btn" onclick="loadStudyMaterials(\''+item.subject+'\')">← Back to materials</button></div><article class="question"><div class="qmeta">'+(item.material_type==="pdf"?"PDF RESOURCE":item.material_type==="ppt"?"POWERPOINT PRESENTATION":"WRITTEN NOTE")+'</div><h3>'+esc(item.title)+'</h3>'+body+'</article>';
  if(item.material_type==="pdf"&&item.file_path&&signed.data?.signedUrl)initStudyPdfReader("study-pdf-selected",signed.data.signedUrl);
- if(item.material_type==="ppt"&&item.file_path&&signed.data?.signedUrl){const host=$("study-pdf-selected");if(host)host.innerHTML='<p class="muted">PowerPoint online preview is loading…</p><iframe title="PowerPoint presentation" src="https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(signed.data.signedUrl)+'" style="width:100%;height:75vh;min-height:500px;border:0;background:white"></iframe>';}
+ if(item.material_type==="ppt"&&item.file_path&&signed.data?.signedUrl)initStudyPptReader("study-pdf-selected",signed.data.signedUrl);
 }
 async function loadAdminStudyMaterials(){
  if(!currentAdmin||!sb)return;
