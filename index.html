@@ -297,7 +297,47 @@ $("qYear").innerHTML=Array.from({length:12},(_,i)=>`<option value="${2015+i}">${
 $("adminSignIn").addEventListener("click",async()=>{if(!sb){$("adminMessage").textContent="Connect Supabase first. Follow SUPABASE_SETUP.md.";return;}const {error}=await sb.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});$("adminMessage").textContent=error?error.message:"Signed in.";await checkAdmin();});
 $("adminSignOut").addEventListener("click",async()=>{await sb.auth.signOut();currentAdmin=null;updateAdminUI();});
 $("saveQuestion").addEventListener("click",async()=>{if(!currentAdmin)return;const options=[0,1,2,3].map(i=>$(`opt${i}`).value.trim());if(!$("qText").value.trim()||options.some(x=>!x)){ $("uploadMessage").textContent="Enter the question and all four options.";return;}try{await publishQuestion({year:Number($("qYear").value),subject:$("qSubject").value,topic:"",question:$("qText").value.trim(),options,answer:Number($("qAnswer").value),explanation:$("qExplanation").value.trim(),is_premium:$("qPremium").checked,published:true});$("uploadMessage").textContent="Question published to all students.";["qText","opt0","opt1","opt2","opt3","qExplanation"].forEach(id=>$(id).value="");}catch(e){$("uploadMessage").textContent="Upload failed: "+e.message;}});
-$("adminJson").addEventListener("change",async e=>{const f=e.target.files[0];if(!f||!currentAdmin)return;try{const arr=JSON.parse(await f.text());if(!Array.isArray(arr))throw Error("JSON must be an array.");for(const q of arr){if(!q.question||!Array.isArray(q.options)||q.options.length!==4||!Number.isInteger(Number(q.answer))||Number(q.answer)<0||Number(q.answer)>3||!Number(q.year)||!q.subject)throw Error("Each item needs year, subject, question, four options, and answer index 0–3.");await publishQuestion({year:Number(q.year),subject:String(q.subject),topic:String(q.topic||""),question:String(q.question),options:q.options.map(String),answer:Number(q.answer),explanation:String(q.explanation||""),is_premium:!!q.is_premium,published:true});}$("uploadMessage").textContent=`Imported ${arr.length} questions.`;}catch(err){$("uploadMessage").textContent="Import failed: "+err.message;}e.target.value="";});
+$("adminJson").addEventListener("change",async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ const message=$("uploadMessage");
+ const input=e.target;
+ const button=$("saveQuestion");
+ if(!currentAdmin){message.textContent="Please sign in as administrator before importing JSON.";input.value="";return;}
+ try{
+  message.textContent="Reading and validating JSON file…";
+  const parsed=JSON.parse(await file.text());
+  if(!Array.isArray(parsed)||parsed.length===0)throw Error("JSON must be a non-empty array.");
+  const rows=parsed.map((q,index)=>{
+   if(!q||!String(q.question||"").trim()||!Array.isArray(q.options)||q.options.length!==4||q.options.some(o=>!String(o??"").trim())||!Number.isInteger(Number(q.answer))||Number(q.answer)<0||Number(q.answer)>3||!Number.isInteger(Number(q.year))||Number(q.year)<=0||!String(q.subject||"").trim()){
+    throw Error("Question "+(index+1)+" is invalid. Each item needs year, subject, question, four non-empty options, and answer index 0–3.");
+   }
+   return {year:Number(q.year),subject:String(q.subject).trim(),topic:String(q.topic||""),question:String(q.question).trim(),options:q.options.map(String),answer:Number(q.answer),explanation:String(q.explanation||""),is_premium:!!q.is_premium,published:true};
+  });
+  if(!sb)throw Error("Database connection is unavailable.");
+  input.disabled=true;
+  if(button)button.disabled=true;
+  const batchSize=200;
+  let uploaded=0;
+  for(let start=0;start<rows.length;start+=batchSize){
+   const batch=rows.slice(start,start+batchSize);
+   message.textContent="Uploading questions "+(start+1)+"–"+(start+batch.length)+" of "+rows.length+"…";
+   const {error}=await sb.from("nursing_questions").insert(batch);
+   if(error)throw Error("Stopped after "+uploaded+" questions were uploaded. "+error.message);
+   uploaded+=batch.length;
+  }
+  message.textContent="Successfully imported "+uploaded+" questions. Refreshing the question bank…";
+  await loadSharedQuestions();
+  await loadAdminQuestions();
+  message.textContent="Successfully imported all "+uploaded+" questions.";
+ }catch(err){
+  message.textContent="Import failed: "+(err.message||"Please try again.");
+ }finally{
+  input.disabled=false;
+  if(button)button.disabled=false;
+  input.value="";
+ }
+});
 
 let pendingMockQuestions = [];
 
