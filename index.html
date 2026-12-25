@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#073b2c">
+<meta name="theme-color" content="#073b2c">\n<script>
+try{const savedTheme=localStorage.getItem("neh-theme");if(savedTheme==="light"||savedTheme==="dark")document.documentElement.dataset.theme=savedTheme;}catch(e){}
+</script>
 <title>Nursing Exit Exam Preparations | Cheru Tegegn</title>
 <meta name="description" content="Nursing Exit Exam Preparations: practice questions, explanations and mock exams."/>
 <meta property="og:title" content="Nursing Exit Exam Preparations | Cheru Tegegn"/>
@@ -34,13 +36,49 @@ footer{border-top:1px solid #ffffff18;padding:22px 0;color:var(--muted);font-siz
 .empty{padding:25px;text-align:center;border:1px dashed #456757;border-radius:14px;color:var(--muted)}
 @media(max-width:760px){.top{align-items:flex-start;flex-direction:column}.hero{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.years{grid-template-columns:repeat(2,1fr)}.hero-copy{padding:25px}.progress-row{grid-template-columns:105px 1fr 40px;font-size:13px}}
 @media(max-width:390px){.shell{padding:0 14px}.years{gap:9px}.year-card{padding:14px}.year-card strong{font-size:31px}}
+
+/* Additive light theme: existing dark theme remains the default. */
+:root[data-theme="light"]{
+ --bg:#f3f8f5;--panel:#ffffff;--panel2:#edf5f0;--line:#d5e3da;
+ --green:#087a52;--green2:#0b8a60;--text:#183329;--muted:#5d7168;
+ --gold:#8a5a00;--red:#c62828;--shadow:0 12px 32px #18332912;
+}
+:root[data-theme="light"] body{background:radial-gradient(circle at 80% -10%,#d8eee2 0,transparent 35%),var(--bg);color:var(--text)}
+:root[data-theme="light"] header{background:#ffffffed;border-bottom-color:var(--line)}
+:root[data-theme="light"] nav button{color:#36564a}
+:root[data-theme="light"] nav button.active,:root[data-theme="light"] nav button:hover{background:#e2f1e8;color:#14543b}
+:root[data-theme="light"] .hero-copy,
+:root[data-theme="light"] .profile-card,
+:root[data-theme="light"] .panel,
+:root[data-theme="light"] .year-card,
+:root[data-theme="light"] .stat{background:var(--panel);border-color:var(--line)}
+:root[data-theme="light"] .btn{background:#e8f3ed;border-color:#b8d4c5;color:#174b37}
+:root[data-theme="light"] .btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+:root[data-theme="light"] .btn.ghost{background:transparent}
+:root[data-theme="light"] .toolbar input,
+:root[data-theme="light"] .toolbar select,
+:root[data-theme="light"] input,
+:root[data-theme="light"] select,
+:root[data-theme="light"] textarea{background:#fff!important;color:var(--text)!important;border-color:var(--line)!important}
+:root[data-theme="light"] .question{background:#f8fcf9;border-color:var(--line)}
+:root[data-theme="light"] .option{background:#edf5f0;border-color:#c9ddd1;color:var(--text)}
+:root[data-theme="light"] .option.correct{background:#d9f3e5;border-color:#4aa77b}
+:root[data-theme="light"] .option.wrong{background:#fde7e7;border-color:#d77b7b}
+:root[data-theme="light"] .explanation{background:#eaf5ee;color:#284d3b}
+:root[data-theme="light"] .bar{background:#dce9e1}
+:root[data-theme="light"] footer{border-top-color:var(--line)}
+:root[data-theme="light"] .category-lock{background:#fff2dc;color:#805000;border-color:#e3bd7c}
+:root[data-theme="light"] .category-free{color:#087a52;border-color:#8bc8a9}
+:root[data-theme="light"] .empty{border-color:#b8cec0;color:var(--muted)}
+.theme-toggle{white-space:nowrap;font-weight:700}
+@media(max-width:760px){.theme-toggle{padding:8px 11px}}
 </style>
 </head>
 <body>
 <header><div class="shell top">
  <div class="brand"><div class="brand-mark">N</div><div><h1>Nursing Exit Exam Preparations</h1><small>Learn · Practice · Succeed</small></div></div>
  <nav aria-label="Main navigation">
-  <button class="active" data-page="home">Home</button><button data-page="study">Study Materials</button><button data-page="about">About Us</button><button data-page="account">Student account</button><button data-page="practice">Practice</button><button data-page="tutor">AI Tutor</button><button data-page="mock">Mock exam</button><button data-page="progress">Progress</button><button data-page="admin" id="adminNav">Admin login</button>
+  <button class="active" data-page="home">Home</button><button data-page="study">Study Materials</button><button data-page="about">About Us</button><button data-page="account">Student account</button><button data-page="practice">Practice</button><button data-page="tutor">AI Tutor</button><button data-page="mock">Mock exam</button><button data-page="progress">Progress</button><button data-page="admin" id="adminNav">Admin login</button><button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch color theme">☀️ Light</button>
  </nav>
 </div></header>
 <main class="shell">
@@ -1075,7 +1113,28 @@ function drawTimer(){$("timer").textContent=Math.floor(mockSeconds/60)+":"+Strin
 function mockAnswer(id,i){if(mockFinished||mockAnswers[id]!==undefined)return;mockAnswers[id]=i;$("mockCount").textContent=Object.keys(mockAnswers).length+"/"+mockSet.length;let card=$("mockArea").querySelector('[data-mock-id="'+CSS.escape(String(id))+'"]');if(card)card.querySelectorAll(".option").forEach((b,j)=>{b.disabled=true;if(j===i)b.style.outline="2px solid var(--green)"});}
 function finishMock(){if(mockFinished||!mockSet.length)return;mockFinished=true;clearInterval(mockTimer);let score=mockSet.filter(q=>mockAnswers[q.id]===Number(q.answer)).length;$("mockScore").textContent=score+"/"+mockSet.length;mockSet.forEach(q=>{let selected=mockAnswers[q.id];if(selected!==undefined)progress[q.id]={correct:selected===Number(q.answer),selected,submitted:true};let card=$("mockArea").querySelector('[data-mock-id="'+CSS.escape(String(q.id))+'"]');if(!card)return;card.querySelectorAll(".option").forEach((b,j)=>{b.disabled=true;if(j===Number(q.answer))b.classList.add("correct");else if(selected===j)b.classList.add("wrong")});let ex=card.querySelector(".explanation");ex.classList.remove("hide");ex.innerHTML=`<b class="${selected===Number(q.answer)?"feedback-good":"feedback-bad"}">${selected===Number(q.answer)?"Correct!":selected===undefined?"Not answered.":"Incorrect."}</b><br><b>Correct answer: ${String.fromCharCode(65+Number(q.answer))}. ${esc(q.options[Number(q.answer)])}</b><br>${esc(q.explanation||"No explanation has been added yet.")}`});$("mockArea").querySelectorAll(".option").forEach(b=>b.disabled=true);let submit=$("submitMock");if(submit){submit.disabled=true;submit.textContent="Exam submitted — review your answers below";}save()}
 $("startMock").addEventListener("click",startMock);$("resetProgress").addEventListener("click",()=>{if(confirm("Reset all progress saved on this device?")){progress={};save();renderStats()}});
-renderYears();renderStats();
+
+// Light/dark appearance preference. This only changes presentation and local preference.
+function applyTheme(theme){
+ const chosen=theme==="light"?"light":"dark";
+ document.documentElement.dataset.theme=chosen;
+ const toggle=$("themeToggle");
+ if(toggle){toggle.textContent=chosen==="light"?"🌙 Dark":"☀️ Light";toggle.setAttribute("aria-label",chosen==="light"?"Switch to dark mode":"Switch to light mode");}
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.setAttribute("content",chosen==="light"?"#ffffff":"#073b2c");
+}
+(function initTheme(){
+ let saved="dark";
+ try{const value=localStorage.getItem("neh-theme");if(value==="light"||value==="dark")saved=value;}catch(e){}
+ applyTheme(saved);
+ const toggle=$("themeToggle");
+ if(toggle)toggle.addEventListener("click",()=>{
+  const next=document.documentElement.dataset.theme==="light"?"dark":"light";
+  applyTheme(next);
+  try{localStorage.setItem("neh-theme",next);}catch(e){}
+ });
+})();
+\nrenderYears();renderStats();
 if(sb)sb.auth.onAuthStateChange(()=>setTimeout(()=>refreshStudentAccount(),0));
 if(!sb){$("adminMessage").textContent="Administrator system is not connected yet. Complete the Supabase setup instructions.";} else {checkAdmin();loadSharedQuestions();}
 </script>
