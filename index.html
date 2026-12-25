@@ -223,22 +223,35 @@ function renderYears(){
  const pediatricRows=questionCatalog.filter(x=>Number(x.year)===2026&&x.subject==="Pediatric Question Bank");
  let pediatricCount=pediatricRows.reduce((n,x)=>n+Number(x.question_count||0),0);
  if(!pediatricCount)pediatricCount=questions.filter(q=>Number(q.year)===2026&&q.subject==="Pediatric Question Bank").length;
- const pediatricCard='<div class="year-card" onclick="filterYear(2026)"><div class="category-card-top"><strong style="font-size:25px">Pediatric Question Bank</strong>'+(portalStudentVerified||currentAdmin?'<span class="category-free">UNLIMITED</span>':'<span class="category-lock">🔒 PORTAL ONLY</span>')+'</div><small>'+pediatricCount+' uploaded questions · '+(portalStudentVerified||currentAdmin?'Student Portal verified access':'Available only to verified Student Portal students')+'</small><div class="bar"><i style="width:'+(pediatricCount?100:0)+'%"></i></div></div>';
- $("yearGrid").innerHTML=makeCards()+pediatricCard;
- $("practiceYearGrid").innerHTML=makeCards()+pediatricCard;
+ const medicalRows=questionCatalog.filter(x=>Number(x.year)===2026&&x.subject==="Medical Surgical Question Bank");
+ let medicalCount=medicalRows.reduce((n,x)=>n+Number(x.question_count||0),0);
+ if(!medicalCount)medicalCount=questions.filter(q=>Number(q.year)===2026&&q.subject==="Medical Surgical Question Bank").length;
+ const specialUnlimited=portalStudentVerified||studentHasPremiumAccess||currentAdmin;
+ const pediatricCard='<div class="year-card" onclick="filterSpecialBank(\\'Pediatric Question Bank\\')"><div class="category-card-top"><strong style="font-size:25px">Pediatric Question Bank</strong>'+(specialUnlimited?'<span class="category-free">UNLIMITED</span>':'<span class="category-lock">🔒 PORTAL ONLY</span>')+'</div><small>'+pediatricCount+' uploaded questions · '+(specialUnlimited?'Student Portal / Premium access':'Available to verified Student Portal students')+'</small><div class="bar"><i style="width:'+(pediatricCount?100:0)+'%"></i></div></div>';
+ const medicalCard='<div class="year-card" onclick="filterSpecialBank(\\'Medical Surgical Question Bank\\')"><div class="category-card-top"><strong style="font-size:25px">Medical Surgical Question Bank</strong>'+(specialUnlimited?'<span class="category-free">UNLIMITED</span>':'<span class="category-lock">🔒 PREMIUM / PORTAL</span>')+'</div><small>'+medicalCount+' uploaded questions · '+(specialUnlimited?'Student Portal / Premium access':'Available to Premium or verified Portal students')+'</small><div class="bar"><i style="width:'+(medicalCount?100:0)+'%"></i></div></div>';
+ $("yearGrid").innerHTML=makeCards()+pediatricCard+medicalCard;
+ $("practiceYearGrid").innerHTML=makeCards()+pediatricCard+medicalCard;
  $("yearFilter").innerHTML='<option value="all">All questions in this category</option>'+years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join("");
  let subjects=[...new Set(questionCatalog.map(x=>x.subject).filter(Boolean))].sort();
  $("subjectFilter").innerHTML='<option value="all">All subjects</option>'+subjects.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");
 }
-async function filterYear(y){
+async function filterSpecialBank(subject){
  if(!await requireStudentAccount())return;
- const pediatricCategory=Number(y)===2026;
- const freeYear=Number(y)>=2015&&Number(y)<=2020;
- if(pediatricCategory&&!portalStudentVerified&&!currentAdmin){showPage("practice");$("practiceQuestionArea").classList.remove("hide");$("practiceCategoryTitle").textContent="Pediatric Question Bank";$("yearFilter").value="2026";$("subjectFilter").value="Pediatric Question Bank";$("searchBox").value="";renderQuestions();return;}
- if(!pediatricCategory&&!studentHasPremiumAccess&&!currentAdmin&&!freeYear){showPage("account");return;}
  showPage("practice");
  $("practiceQuestionArea").classList.remove("hide");
- $("practiceCategoryTitle").textContent=pediatricCategory?"Pediatric Question Bank":String(y)+" Question Category";
+ $("practiceCategoryTitle").textContent=subject;
+ $("yearFilter").value="2026";
+ $("subjectFilter").value=subject;
+ $("searchBox").value="";
+ renderQuestions();
+}
+async function filterYear(y){
+ if(!await requireStudentAccount())return;
+ const freeYear=Number(y)>=2015&&Number(y)<=2020;
+ if(!studentHasPremiumAccess&&!currentAdmin&&!freeYear){showPage("account");return;}
+ showPage("practice");
+ $("practiceQuestionArea").classList.remove("hide");
+ $("practiceCategoryTitle").textContent=String(y)+" Question Category";
  $("yearFilter").value=String(y);
  $("subjectFilter").value="all";
  $("searchBox").value="";
@@ -251,7 +264,18 @@ function backToPracticeCategories(){
 let practiceSelections={};
 function renderQuestions(){
  let year=$("yearFilter").value,subject=$("subjectFilter").value,term=$("searchBox").value.toLowerCase();
- if(year==="2026"&&!portalStudentVerified&&!currentAdmin){$("questionList").innerHTML='<article class="question"><div class="qmeta">SPECIALIZED QUESTION BANK</div><h3>🔒 Student Portal verification required</h3><p class="muted">This question bank is visible to everyone, but only students verified through the Nursing Student Portal can open and practise its questions. Ordinary paid Premium access does not unlock this category.</p><button class="btn primary" onclick="showPage(\'account\')">Verify Student Portal account</button></article>';return;}
+ const pediatricSelected=subject==="Pediatric Question Bank";
+ const medicalSelected=subject==="Medical Surgical Question Bank";
+ const specialAllowed=pediatricSelected
+  ?(portalStudentVerified||currentAdmin)
+  :(portalStudentVerified||studentHasPremiumAccess||currentAdmin);
+ if((pediatricSelected||medicalSelected)&&!specialAllowed){
+  const message=pediatricSelected
+   ?"This question bank is available only to students verified through the Nursing Student Portal."
+   :"This question bank requires an active Premium subscription or Student Portal verification.";
+  $("questionList").innerHTML='<article class="question"><div class="qmeta">SPECIALIZED QUESTION BANK</div><h3>🔒 Access required</h3><p class="muted">'+message+'</p><button class="btn primary" onclick="showPage(\\'account\\')">Open student account</button></article>';
+  return;
+ }
  let list=questions.filter(q=>(year==="all"||String(q.year)===year)&&(subject==="all"||q.subject===subject)&&(q.question.toLowerCase().includes(term)||q.subject.toLowerCase().includes(term)));
  let selectedYear=year==="all"?null:Number(year);
  let hasLockedRemainder=!studentHasPremiumAccess&&!currentAdmin&&((selectedYear!==null&&selectedYear>=2015&&selectedYear<=2020&&questions.some(q=>Number(q.year)===selectedYear))||(year==="all"&&questions.some(q=>Number(q.year)>=2015&&Number(q.year)<=2020)));
@@ -268,7 +292,7 @@ function selectPracticeAnswer(id,index,btn){practiceSelections[id]=index;let car
 function submitPracticeAnswer(id,btn){let q=questions.find(x=>String(x.id)===String(id));if(!q||practiceSelections[id]===undefined)return;let selected=practiceSelections[id],correct=selected===Number(q.answer);progress[id]={correct,selected,submitted:true};save();renderQuestions()}
 ["yearFilter","subjectFilter","searchBox"].forEach(id=>$(id).addEventListener("input",renderQuestions));
 $("qYear").innerHTML=Array.from({length:12},(_,i)=>`<option value="${2015+i}">${2015+i}</option>`).join("");
- $("qSubject").insertAdjacentHTML("beforeend",'<option value="Pediatric Question Bank">Pediatric Question Bank (Student Portal only)</option>');
+ $("qSubject").insertAdjacentHTML("beforeend",'<option value="Pediatric Question Bank">Pediatric Question Bank (Student Portal only)</option><option value="Medical Surgical Question Bank">Medical Surgical Question Bank (Premium / Student Portal)</option>');
 $("adminSignIn").addEventListener("click",async()=>{if(!sb){$("adminMessage").textContent="Connect Supabase first. Follow SUPABASE_SETUP.md.";return;}const {error}=await sb.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});$("adminMessage").textContent=error?error.message:"Signed in.";await checkAdmin();});
 $("adminSignOut").addEventListener("click",async()=>{await sb.auth.signOut();currentAdmin=null;updateAdminUI();});
 $("saveQuestion").addEventListener("click",async()=>{if(!currentAdmin)return;const options=[0,1,2,3].map(i=>$(`opt${i}`).value.trim());if(!$("qText").value.trim()||options.some(x=>!x)){ $("uploadMessage").textContent="Enter the question and all four options.";return;}try{await publishQuestion({year:Number($("qYear").value),subject:$("qSubject").value,topic:"",question:$("qText").value.trim(),options,answer:Number($("qAnswer").value),explanation:$("qExplanation").value.trim(),is_premium:$("qPremium").checked,published:true});$("uploadMessage").textContent="Question published to all students.";["qText","opt0","opt1","opt2","opt3","qExplanation"].forEach(id=>$(id).value="");}catch(e){$("uploadMessage").textContent="Upload failed: "+e.message;}});
