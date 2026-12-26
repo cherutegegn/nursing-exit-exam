@@ -104,6 +104,25 @@ header{background:#142B4AFA;border-bottom:1px solid #D4AF3740}
 @media(max-width:760px){.student-slide{grid-template-columns:1fr;min-height:0}.student-slide img{height:220px;object-position:center 28%}.student-message{padding:20px 20px 42px}.student-message h2{font-size:31px}.student-carousel{border-radius:18px}}
 @media(prefers-reduced-motion:reduce){.student-track{transition:none}}
 
+
+/* Always-visible smart top navigation: no hidden three-dot or hamburger menu */
+@media(min-width:761px){
+ .top{display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding:12px 0}
+ #siteNav{display:flex!important;flex:1 1 100%;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px}
+ #siteNav button{border:1px solid #D4AF3760;border-radius:10px;background:#203B5C;color:#F7F5EF;padding:10px 13px;font-weight:750;white-space:nowrap;transition:background .2s,border-color .2s}
+ #siteNav button:hover{border-color:#D4AF37;background:#29496D}
+ #siteNav button.active{background:#D4AF37;color:#142B4A;border-color:#D4AF37}
+ .menu-toggle{display:none!important}
+}
+@media(max-width:760px){
+ .top{display:flex;align-items:center;flex-direction:column;gap:9px;padding:10px 0}
+ .brand{width:100%;justify-content:center}
+ .menu-toggle{display:none!important}
+ #siteNav,#siteNav.open{display:grid!important;visibility:visible!important;opacity:1!important;position:static;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;padding:5px 0 2px}
+ #siteNav button{display:flex;align-items:center;justify-content:center;min-width:0;width:100%;min-height:42px;padding:8px 4px;border:1px solid #526985;border-radius:9px;background:#203B5C;color:#F7F5EF;font-size:11px;font-weight:750;line-height:1.15;text-align:center;white-space:normal}
+ #siteNav button.active{background:#D4AF37;color:#142B4A;border-color:#D4AF37}
+}
+
 </style>
 </head>
 <body>
