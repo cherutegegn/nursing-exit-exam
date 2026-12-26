@@ -91,14 +91,15 @@ header{background:#142B4AFA;border-bottom:1px solid #D4AF3740}
 
 /* Automatic three-student homepage carousel */
 .student-carousel{position:relative;overflow:hidden;border:1px solid #D4AF37;border-radius:24px;background:#142B4A;box-shadow:0 16px 40px #07142655}
-.student-track{display:flex;width:400%;transition:transform .75s ease-in-out}
-.student-slide{width:25%;min-width:25%;display:grid;grid-template-columns:minmax(220px, .82fr) 1.18fr;align-items:center;gap:0;min-height:350px;background:linear-gradient(115deg,#142B4A,#203e63)}
+.student-track{display:flex;width:600%;will-change:transform;animation:studentMarquee 36s linear infinite}
+@keyframes studentMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.student-slide{width:16.666667%;min-width:16.666667%;display:grid;grid-template-columns:minmax(220px, .82fr) 1.18fr;align-items:center;gap:0;min-height:350px;background:linear-gradient(115deg,#142B4A,#203e63)}
 .student-slide img{width:100%;height:350px;object-fit:cover;object-position:center 30%;display:block}
 .student-message{padding:30px 34px 45px;color:#F7F5EF}
 .student-message h2{font:700 clamp(28px,4vw,43px)/1.12 Georgia,serif;margin:12px 0}
 .student-message h2 span{color:#D4AF37}
 .student-message p{color:#D2D9E2;max-width:550px}
-.student-dots{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:9px}
+.student-dots{display:none!important;position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:9px}
 .student-dots button{width:10px;height:10px;border:0;border-radius:50%;padding:0;background:#FFFFFF99}
 .student-dots button.active{background:#D4AF37;transform:scale(1.3)}
 @media(max-width:760px){.student-slide{grid-template-columns:1fr;min-height:0}.student-slide img{height:220px;object-position:center 28%}.student-message{padding:20px 20px 42px}.student-message h2{font-size:31px}.student-carousel{border-radius:18px}}
@@ -1206,34 +1207,14 @@ if(!sb){$("adminMessage").textContent="Administrator system is not connected yet
 </script>
 
 <script>
-/* Smooth, uninterrupted, seamless three-student carousel */
+/* Slow, continuously moving, seamless homepage student carousel */
 (function(){
  const track=document.getElementById("studentTrack");
- const carousel=document.getElementById("studentCarousel");
- if(!track||!carousel)return;
- const dots=[...carousel.querySelectorAll(".student-dots button")];
- const first=track.querySelector(".student-slide");
- if(!first||track.dataset.loopReady==="true")return;
- track.appendChild(first.cloneNode(true));
- track.dataset.loopReady="true";
- let index=0;
- function updateDots(active){dots.forEach((dot,i)=>dot.classList.toggle("active",i===active));}
- function showStudentSlide(next){
-  index=next;
-  track.style.transition="transform .75s ease-in-out";
-  track.style.transform="translateX(-"+(index*25)+"%)";
-  updateDots(index===3?0:index);
- }
- track.addEventListener("transitionend",()=>{
-  if(index===3){
-   track.style.transition="none";
-   track.style.transform="translateX(0)";
-   index=0;
-   updateDots(0);
-  }
- });
- dots.forEach((dot,i)=>dot.addEventListener("click",()=>{showStudentSlide(i);}));
- setInterval(()=>showStudentSlide(index+1),3000);
+ if(!track||track.dataset.continuousReady==="true")return;
+ const originalSlides=[...track.querySelectorAll(".student-slide")];
+ if(originalSlides.length!==3)return;
+ originalSlides.forEach(slide=>track.appendChild(slide.cloneNode(true)));
+ track.dataset.continuousReady="true";
 })();
 </script>
 
