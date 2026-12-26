@@ -1205,6 +1205,7 @@ if(sb)sb.auth.onAuthStateChange(()=>setTimeout(()=>refreshStudentAccount(),0));
 if(!sb){$("adminMessage").textContent="Administrator system is not connected yet. Complete the Supabase setup instructions.";} else {checkAdmin();loadSharedQuestions();}
 </script>
 
+<script>
 /* Homepage student carousel: advances automatically every five seconds */
 (function(){
  const track=document.getElementById("studentTrack");
@@ -1223,5 +1224,6 @@ if(!sb){$("adminMessage").textContent="Administrator system is not connected yet
  carousel.addEventListener("mouseleave",()=>{clearInterval(timer);timer=setInterval(()=>showStudentSlide(index+1),5000);});
  document.addEventListener("visibilitychange",()=>{if(document.hidden)clearInterval(timer);else{clearInterval(timer);timer=setInterval(()=>showStudentSlide(index+1),5000);}});
 })();
+</script>
 
 </body></html>
