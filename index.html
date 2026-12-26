@@ -91,8 +91,8 @@ header{background:#142B4AFA;border-bottom:1px solid #D4AF3740}
 
 /* Automatic three-student homepage carousel */
 .student-carousel{position:relative;overflow:hidden;border:1px solid #D4AF37;border-radius:24px;background:#142B4A;box-shadow:0 16px 40px #07142655}
-.student-track{display:flex;width:300%;transition:transform .85s cubic-bezier(.22,.75,.25,1)}
-.student-slide{width:33.333333%;min-width:33.333333%;display:grid;grid-template-columns:minmax(220px, .82fr) 1.18fr;align-items:center;gap:0;min-height:350px;background:linear-gradient(115deg,#142B4A,#203e63)}
+.student-track{display:flex;width:400%;transition:transform .75s ease-in-out}
+.student-slide{width:25%;min-width:25%;display:grid;grid-template-columns:minmax(220px, .82fr) 1.18fr;align-items:center;gap:0;min-height:350px;background:linear-gradient(115deg,#142B4A,#203e63)}
 .student-slide img{width:100%;height:350px;object-fit:cover;object-position:center 30%;display:block}
 .student-message{padding:30px 34px 45px;color:#F7F5EF}
 .student-message h2{font:700 clamp(28px,4vw,43px)/1.12 Georgia,serif;margin:12px 0}
@@ -1206,23 +1206,34 @@ if(!sb){$("adminMessage").textContent="Administrator system is not connected yet
 </script>
 
 <script>
-/* Homepage student carousel: advances automatically every five seconds */
+/* Smooth, uninterrupted, seamless three-student carousel */
 (function(){
  const track=document.getElementById("studentTrack");
  const carousel=document.getElementById("studentCarousel");
  if(!track||!carousel)return;
  const dots=[...carousel.querySelectorAll(".student-dots button")];
+ const first=track.querySelector(".student-slide");
+ if(!first||track.dataset.loopReady==="true")return;
+ track.appendChild(first.cloneNode(true));
+ track.dataset.loopReady="true";
  let index=0;
+ function updateDots(active){dots.forEach((dot,i)=>dot.classList.toggle("active",i===active));}
  function showStudentSlide(next){
-  index=(next+3)%3;
-  track.style.transform="translateX(-"+(index*33.333333)+"%)";
-  dots.forEach((dot,i)=>dot.classList.toggle("active",i===index));
+  index=next;
+  track.style.transition="transform .75s ease-in-out";
+  track.style.transform="translateX(-"+(index*25)+"%)";
+  updateDots(index===3?0:index);
  }
+ track.addEventListener("transitionend",()=>{
+  if(index===3){
+   track.style.transition="none";
+   track.style.transform="translateX(0)";
+   index=0;
+   updateDots(0);
+  }
+ });
  dots.forEach((dot,i)=>dot.addEventListener("click",()=>{showStudentSlide(i);}));
- let timer=setInterval(()=>showStudentSlide(index+1),3000);
- carousel.addEventListener("mouseenter",()=>clearInterval(timer));
- carousel.addEventListener("mouseleave",()=>{clearInterval(timer);timer=setInterval(()=>showStudentSlide(index+1),3000);});
- document.addEventListener("visibilitychange",()=>{if(document.hidden)clearInterval(timer);else{clearInterval(timer);timer=setInterval(()=>showStudentSlide(index+1),3000);}});
+ setInterval(()=>showStudentSlide(index+1),3000);
 })();
 </script>
 
