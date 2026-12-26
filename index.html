@@ -322,7 +322,25 @@ function renderQuestions(){
  $("questionList").innerHTML=html||'<div class="empty">No questions found for this filter.</div>';
 }
 function selectPracticeAnswer(id,index,btn){practiceSelections[id]=index;let card=btn.closest(".question");card.querySelectorAll(".option").forEach((b,i)=>b.style.outline=i===index?"2px solid var(--green)":"");let submit=card.querySelector(".answer-actions button");if(submit)submit.disabled=false;let label=card.querySelector(".answer-actions span");if(label)label.textContent="Your selected answer: "+String.fromCharCode(65+index)}
-function submitPracticeAnswer(id,btn){let q=questions.find(x=>String(x.id)===String(id));if(!q||practiceSelections[id]===undefined)return;let selected=practiceSelections[id],correct=selected===Number(q.answer);progress[id]={correct,selected,submitted:true};save();renderQuestions()}
+function submitPracticeAnswer(id,btn){
+ let q=questions.find(x=>String(x.id)===String(id));
+ if(!q||practiceSelections[id]===undefined)return;
+ let selected=practiceSelections[id],correct=selected===Number(q.answer);
+ progress[id]={correct,selected,submitted:true};
+ const card=btn.closest(".question");
+ if(card){
+  card.querySelectorAll(".option").forEach((option,index)=>{
+   option.classList.remove("correct","wrong");
+   if(index===Number(q.answer))option.classList.add("correct");
+   else if(index===selected)option.classList.add("wrong");
+  });
+  let explanation=card.querySelector(".explanation");
+  if(!explanation){explanation=document.createElement("div");explanation.className="explanation";card.insertBefore(explanation,card.querySelector(".answer-actions"));}
+  explanation.textContent=q.explanation||"No explanation has been added yet.";
+  btn.textContent="Submit again";
+ }
+ save();
+}
 ["yearFilter","subjectFilter","searchBox"].forEach(id=>$(id).addEventListener("input",renderQuestions));
 $("qYear").innerHTML=Array.from({length:12},(_,i)=>`<option value="${2015+i}">${2015+i}</option>`).join("");
  $("qSubject").insertAdjacentHTML("beforeend",'<option value="Pediatric Question Bank">Pediatric Question Bank (Student Portal only)</option><option value="Medical Surgical Question Bank">Medical Surgical Question Bank (Premium / Student Portal)</option>');
