@@ -1219,10 +1219,10 @@ if(!sb){$("adminMessage").textContent="Administrator system is not connected yet
   dots.forEach((dot,i)=>dot.classList.toggle("active",i===index));
  }
  dots.forEach((dot,i)=>dot.addEventListener("click",()=>{showStudentSlide(i);}));
- let timer=setInterval(()=>showStudentSlide(index+1),5000);
+ let timer=setInterval(()=>showStudentSlide(index+1),3000);
  carousel.addEventListener("mouseenter",()=>clearInterval(timer));
- carousel.addEventListener("mouseleave",()=>{clearInterval(timer);timer=setInterval(()=>showStudentSlide(index+1),5000);});
- document.addEventListener("visibilitychange",()=>{if(document.hidden)clearInterval(timer);else{clearInterval(timer);timer=setInterval(()=>showStudentSlide(index+1),5000);}});
+ carousel.addEventListener("mouseleave",()=>{clearInterval(timer);timer=setInterval(()=>showStudentSlide(index+1),3000);});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)clearInterval(timer);else{clearInterval(timer);timer=setInterval(()=>showStudentSlide(index+1),3000);}});
 })();
 </script>
 
