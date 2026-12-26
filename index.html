@@ -66,13 +66,31 @@ header{background:#142B4AFA;border-bottom:1px solid #D4AF3740}
 .about-panel img{border-color:#D4AF37!important;box-shadow:0 0 0 8px #D4AF3722}
 @media(max-width:760px){.question{padding:16px}.question h3{font-size:17px}.question .option{padding:12px}}
 
+
+/* Mobile navigation: keep every existing page available in one compact menu */
+.menu-toggle{display:none;border:1px solid #D4AF37;background:#203B5C;color:#D4AF37;border-radius:11px;padding:7px 13px;font-size:25px;line-height:1}
+@media(max-width:760px){
+ .top{align-items:center;flex-direction:row;flex-wrap:wrap;gap:10px;padding:10px 0}
+ .brand{flex:1;min-width:0}
+ .brand h1{font-size:16px}
+ .brand small{font-size:9px;letter-spacing:1px}
+ .brand-mark{width:38px;height:38px;flex:0 0 38px}
+ .menu-toggle{display:block;flex:0 0 auto}
+ #siteNav{display:none;flex:1 0 100%;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px 0 4px}
+ #siteNav.open{display:grid}
+ #siteNav button{width:100%;text-align:left;padding:11px 10px;background:#203B5C;border:1px solid #526985;color:#F7F5EF;font-size:14px}
+ #siteNav button.active{background:#D4AF37;color:#142B4A;border-color:#D4AF37}
+}
+@media(min-width:761px){.menu-toggle{display:none}#siteNav{display:flex}}
+
 </style>
 </head>
 <body>
 <header><div class="shell top">
  <div class="brand"><div class="brand-mark">N</div><div><h1>Nursing Exit Exam Preparations</h1><small>Learn · Practice · Succeed</small></div></div>
- <nav aria-label="Main navigation">
-  <button class="active" data-page="home">Home</button><button data-page="study">Study Materials</button><button data-page="about">About Us</button><button data-page="account">Student account</button><button data-page="practice">Practice</button><button data-page="tutor">AI Tutor</button><button data-page="mock">Mock exam</button><button data-page="progress">Progress</button><button data-page="admin" id="adminNav">Admin login</button>
+ <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="siteNav">☰</button>
+ <nav id="siteNav" aria-label="Main navigation">
+  <button class="active" data-page="home">Home</button><button data-page="study">Study Materials</button><button data-page="about">About Us</button><button data-page="account">Student account</button><button data-page="practice">Practice</button><button data-page="tutor">AI Tutor</button><button data-page="mock">Mock exam</button><button data-page="progress">Progress</button><button data-page="admin" id="adminNav">Admin</button>
  </nav>
 </div></header>
 <main class="shell">
@@ -240,6 +258,10 @@ async function requireStudentAccount(){if(currentAdmin)return true;if(!sb){showP
 function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hide",p.id!==name));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));if(name==="admin")checkAdmin();if(name==="account")refreshStudentAccount();if(name==="practice")renderQuestions();if(name==="study")backToStudySubjects();if(name==="mock")loadStudentMockExams();if(name==="progress")renderStats();window.scrollTo({top:0,behavior:"smooth"})}
 document.getElementById("adminNav").addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hide",p.id!=="admin"));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page==="admin"));checkAdmin();window.scrollTo({top:0,behavior:"smooth"});},true);
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{const page=b.dataset.page;if(page==="admin"){showPage("admin");return;}showPage(page);}));
+const menuToggle=document.getElementById("menuToggle");
+const siteNav=document.getElementById("siteNav");
+menuToggle.addEventListener("click",()=>{const opened=siteNav.classList.toggle("open");menuToggle.setAttribute("aria-expanded",String(opened));menuToggle.setAttribute("aria-label",opened?"Close navigation menu":"Open navigation menu");menuToggle.textContent=opened?"×":"☰";});
+siteNav.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{siteNav.classList.remove("open");menuToggle.setAttribute("aria-expanded","false");menuToggle.setAttribute("aria-label","Open navigation menu");menuToggle.textContent="☰";}));
 function renderYears(){
  let years=[...new Set(questionCatalog.map(x=>String(x.year)).filter(y=>y!=="2026"))].sort((a,b)=>Number(a)-Number(b));
  if(!years.length) years=[...new Set(questions.map(q=>String(q.year)).filter(y=>y!=="2026"))].sort((a,b)=>Number(a)-Number(b));
